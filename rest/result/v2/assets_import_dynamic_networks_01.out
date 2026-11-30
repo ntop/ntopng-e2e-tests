@@ -1,0 +1,5 @@
+{"policy":{"corporate_devices":"","dynamic_networks":"192.168.1.64/26","local_devices":"","whitelisted_networks":""}}
+{"overlap":{"error":true,"error_msg":"Overlapping address error 192.168.1.64/26"}}
+{"import_dynamic":{"num_skipped":1,"rc_str":"OK"}}
+{"import_static":{"num_skipped":null,"rc_str":"OK"}}
+{"assets":["0_02:00:00:00:00:71_v4","0_192.168.1.200@0","0_192.168.1.201@0"],"total":3}

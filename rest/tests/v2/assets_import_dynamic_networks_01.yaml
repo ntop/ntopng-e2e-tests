@@ -1,0 +1,47 @@
+input: host_names.pcap
+
+localnet: 192.168.1.0/24
+
+requires: pro
+
+# Import of host assets with Dynamic IP Networks in the network policy
+# (Network Configuration > Policies, issue #11238): 192.168.1.64/26.
+#
+# The hosts of the dynamic networks get no asset (their IP address does not
+# identify a device), unless they are keyed by MAC address. The import of the
+# assets follows the same rule (the import writes the database at once, unlike
+# the assets of the live hosts, never written on pcap interfaces).
+#
+# Expected:
+# - the policy lists include dynamic_networks; a network already in another
+#   list is refused (overlap)
+# - first import: the row of 192.168.1.70 keyed by IP is not imported
+#   (num_skipped 1), the one of 192.168.1.200 (outside) and the one of
+#   192.168.1.71 keyed by MAC (inside) are imported
+# - second import, without hosts of the dynamic networks: no num_skipped
+
+pre: |
+  # Disable everything not related to this test
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "action": "disable"}' http://localhost:3333/lua/toggle_all_checks.lua -o /dev/null
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"dynamic_networks": "192.168.1.64/26"}' http://localhost:3333/lua/pro/rest/v2/set/network/policy.lua -o /dev/null
+
+runtime: |
+  # The lists of the network policy
+  curl -s -u admin:admin "http://localhost:3333/lua/pro/rest/v2/get/network/policy.lua" | jq -c '{policy: [.rsp[] | {(.key): .value_description}] | add}'
+
+  # A network already in another list
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"whitelisted_networks": "192.168.1.64/26"}' http://localhost:3333/lua/pro/rest/v2/set/network/policy.lua | jq -c '{overlap: .rsp}'
+
+  # Rows as exported by the Assets page (type, key, ifid, ip, mac, vlan,
+  # network, name, device_type, manufacturer, first_seen, last_seen,
+  # json_info, os_type, model)
+  row() { echo "'host','$1',0,'$2','$3',0,0,'$4',0,'unknown',1764000000,1764000000,'{}','',''"; }
+  import() { jq -Rs '{ifid: 0, assets: .}' | curl -s -u admin:admin -H "Content-Type: application/json" -d @- http://localhost:3333/lua/pro/rest/v2/add/assets/assets.lua | jq -c "{$1: {rc_str, num_skipped: .rsp.num_skipped}}"; }
+
+  printf '%s\n%s\n%s' "$(row 0_192.168.1.70@0 192.168.1.70 '' dynamic-ip)" \
+    "$(row 0_192.168.1.200@0 192.168.1.200 '' static-ip)" \
+    "$(row 0_02:00:00:00:00:71_v4 192.168.1.71 02:00:00:00:00:71 dynamic-mac)" | import import_dynamic
+  row 0_192.168.1.201@0 192.168.1.201 '' static-ip-2 | import import_static
+
+  # The host assets
+  curl -s -u admin:admin "http://localhost:3333/lua/pro/rest/v2/get/host/assets.lua?ifid=0&start=0&length=50" | jq -c "{assets: ([.rsp[]? | .key] | sort), total: .recordsTotal}"
