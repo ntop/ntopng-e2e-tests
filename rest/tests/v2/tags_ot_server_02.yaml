@@ -1,0 +1,42 @@
+input: modbus_direction.pcap
+
+localnet: 192.168.50.0/24
+
+requires: pro
+
+# The "OT Server" tag (tag 10) on Modbus/TCP flows whose direction is hard to
+# tell. One pair of hosts per case: 192.168.50.<N>1 is the actual client,
+# 192.168.50.<N>2 the actual server (pcap built by ot_direction_pcap.py, see
+# ntopng-dev-scripts/ot-server-tag). A host gets the tag only when it answers
+# as the server of the flow, not when it is only probed.
+#
+#   1  port 502,  full handshake
+#   2  port 502,  mid-stream, first packet a response
+#   3  port 1502, full handshake
+#   4  port 1502, mid-stream, client port 40000, first packet a response
+#   5  port 1502, mid-stream, client port 1100 (< 1502), first packet a request
+#   6  port 1502, mid-stream, client port 1100, first packet a response
+#   7  port 502,  one way: requests only (the server never answers): no tag
+#   8  port 502,  one way: responses only
+#   9  502 <-> 502 (both sides), mid-stream, first packet a response
+#
+# Known limitations (the client gets the tag): 5 and 6, as 1502 is not a
+# default port of Modbus in nDPI (the lower port is taken as the server), and
+# 9 (nothing tells the direction).
+
+pre: |
+  # Disable everything not related to this test
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "action": "disable"}' http://localhost:3333/lua/toggle_all_checks.lua -o /dev/null
+
+runtime: |
+  # The flows, as decided by ntopng
+  curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/flow/active.lua?ifid=0&length=100" | jq -c '[.rsp.data[]? | "\(.client.ip):\(.client.port) -> \(.server.ip):\(.server.port)"] | sort | .[]'
+
+  # Whether each host has the OT Server tag (bit 10 of the bitmap of its tags)
+  for c in 1 2 3 4 5 6 7 8 9; do
+    for s in 1 2; do
+      h=192.168.50.${c}${s}
+      tags=$(curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/host/config.lua?ifid=0&host=${h}" | jq '.rsp.tags')
+      jq -n -c --arg h "${h}" --argjson t "${tags:-null}" '{host: $h, ot_server_tag: (if $t == null then "unknown" else ((($t / 1024) | floor) % 2 == 1) end)}'
+    done
+  done

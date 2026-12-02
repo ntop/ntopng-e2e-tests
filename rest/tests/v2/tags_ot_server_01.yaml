@@ -1,0 +1,33 @@
+input: modbus.pcap
+
+localnet: 192.168.110.0/24
+
+requires: pro
+
+# The "OT Server" built-in tag (tag 10) and the "ot" service must be set on the
+# server of a Modbus/TCP flow (192.168.110.138:502), and never on its client
+# (192.168.110.131). The Modbus, S7Comm and Profinet servers all get this tag.
+#
+# modbus.pcap (from the nDPI tests): one Modbus/TCP flow, 102 packets
+
+pre: |
+  # Disable everything not related to this test
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "action": "disable"}' http://localhost:3333/lua/toggle_all_checks.lua -o /dev/null
+
+runtime: |
+  # Whether the host has the OT Server tag (bit 10 of the bitmap of its tags)
+  # and the OT service
+  check_ot_server() {
+    local tags ot_service
+    tags=$(curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/host/config.lua?ifid=0&host=${1}" | jq '.rsp.tags')
+    ot_service=$(curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/host/data.lua?ifid=0&host=${1}" | jq '.rsp.services.ot == true')
+    jq -n -c --arg host "${1}" --argjson tags "${tags:-null}" --argjson ot_service "${ot_service}" \
+      '{host: $host, ot_server_tag: (if $tags == null then "unknown" else ((($tags / 1024) | floor) % 2 == 1) end), ot_service: $ot_service}'
+  }
+
+  # The server and the client
+  check_ot_server 192.168.110.138
+  check_ot_server 192.168.110.131
+
+  # The built-in tag (and none for the retired S7Comm and Profinet servers)
+  curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/tag/tags_list.lua" | jq -c '[.rsp[] | select(.id >= 10 and .id <= 12) | {id, name}]'

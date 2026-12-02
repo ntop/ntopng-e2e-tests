@@ -1,0 +1,39 @@
+input: modbus.pcap
+
+localnet: 192.168.110.0/24
+
+requires: pro
+
+# Unexpected OT server alert (check unexpected_ot) on the Modbus/TCP flow of
+# modbus.pcap: client 192.168.110.131, server 192.168.110.138:502 (it
+# answers). A host is an unexpected OT server when it answers an OT protocol
+# (Modbus, S7Comm, PROFINET) and it is not in the OT servers of the Network
+# Configuration: the server is blamed (attacker, most of the score). No alert
+# while the list is empty.
+#
+# Expected: the list holds another host (192.168.110.200): one alert, with
+# 192.168.110.138 named in the description and blamed.
+
+ignore:
+  - duration
+  - title
+  - epoch_end
+  - num_records_processed
+  - query_duration_msec
+
+pre: |
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ot_list": "192.168.110.200"}' http://localhost:3333/lua/rest/v2/set/network/config.lua -o /dev/null
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "action": "disable"}' http://localhost:3333/lua/toggle_all_checks.lua -o /dev/null
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "check_subdir": "flow", "script_key": "unexpected_ot"}' http://localhost:3333/lua/rest/v2/enable/check.lua -o /dev/null
+
+runtime: |
+  # Score of the hosts, as client and as server (who is blamed), and their OT
+  # Server tag (bit 10), observed or configured
+  for h in 192.168.110.131 192.168.110.138; do
+    tags=$(curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/host/config.lua?ifid=0&host=${h}" | jq '.rsp.tags')
+    curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/host/data.lua?ifid=0&host=${h}" | jq -c --arg host "${h}" --argjson tags "${tags:-null}" 'if .rc == 0 then {host: $host, score_as_client: .rsp["score.as_client"], score_as_server: .rsp["score.as_server"], ot_server_tag: (if $tags == null then "unknown" else ((($tags / 1024) | floor) % 2 == 1) end)} else {host: $host, rc: .rc} end'
+  done
+
+post: |
+  # The alerts: flow, description, roles and score
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "status": "any", "length": 100}' http://localhost:3333/lua/rest/v2/get/flow/alert/list.lua | jq -c '[.rsp.records[] | {cli_ip: .cli_ip.value, cli_port: .cli_port.value, srv_ip: .srv_ip.value, srv_port: .srv_port.value, vlan: .vlan_id.value, alert: .alert_name, description: .description.descr, cli_role: .cli_role.value, srv_role: .srv_role.value, score: .score.value}] | sort_by(.cli_ip, .srv_ip, .vlan) | .[]'

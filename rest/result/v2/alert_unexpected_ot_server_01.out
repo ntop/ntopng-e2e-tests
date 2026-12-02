@@ -1,0 +1,3 @@
+{"host":"192.168.110.131","ot_server_tag":false,"score_as_client":10,"score_as_server":0}
+{"host":"192.168.110.138","ot_server_tag":true,"score_as_client":0,"score_as_server":90}
+{"alert":"Unexpected OT server found","cli_ip":"192.168.110.131","cli_port":"2074","cli_role":null,"description":"Unexpected OT server found: 192.168.110.138","score":100,"srv_ip":"192.168.110.138","srv_port":"502","srv_role":"attacker","vlan":0}
