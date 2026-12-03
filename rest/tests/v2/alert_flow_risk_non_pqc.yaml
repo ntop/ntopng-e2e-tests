@@ -1,6 +1,10 @@
 input: non_pqc.pcap
 
-localnet: 192.168.16.213,192.168.1.10,192.168.1.126
+localnet: 192.168.16.213,192.168.1.10,192.168.1.126,192.168.250.20
+
+requires: pro
+
+clickhouse: true
 
 ignore:
   - date
@@ -13,11 +17,60 @@ ignore:
   - title
   - num_records_processed
   - label
+  # ClickHouse returns the alerts in any order (sorted below) and the MITRE
+  # technique of the alerts changes between runs: mitre_utils maps it by
+  # mitre_id, and alert_ndpi_non_pqc has technique T1021 with mitre_id T1027
+  - row_id
+  - mitre_technique
+
+# Post-quantum key exchange of the flows: the Obsolete non-PQC Host alerts,
+# and the negotiated key exchange of the live flows (flow details) and of the
+# flows dumped to ClickHouse (NEGOTIATED_GROUP, L7_TRANSPORT_VERSION, PQC_STATE
+# columns, TLS client offer in PROTOCOL_INFO_JSON). PQC_STATE: 2 encrypted but
+# not analysed (SSH), 3 classical (the client did not offer post-quantum),
+# 4 classical (the server did not choose it), 7 hybrid, 8 post-quantum only.
+#
+# SSH flows (192.168.16.213, 192.168.1.10, 192.168.1.126)
+# TLS flows of the nDPI test tls_pqc_groups.pcapng (real traffic, client
+# 192.168.250.20, server 192.168.250.10:443): MLKEM768, MLKEM1024,
+# X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024, client post-quantum
+# and server classical (HelloRetryRequest to x25519), client classical and
+# server post-quantum, HelloRetryRequest to the hybrid, TLS 1.2 ECDHE
+# secp384r1, TLS 1.2 RSA key transport
 
 pre: |
   # Only interested in PQC
   curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "action": "disable"}' http://localhost:3333/lua/toggle_all_checks.lua
-  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "check_subdir": "flow", "script_key": "ndpi_non_pqc"}' http://localhost:3333/lua/rest/v2/enable/check.lua 
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "check_subdir": "flow", "script_key": "ndpi_non_pqc"}' http://localhost:3333/lua/rest/v2/enable/check.lua
+
+runtime: |
+  # Key exchange of the live flows (flow details)
+  curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/flow/active_list.lua?ifid=0&start=0&length=100" | \
+    jq -c '.rsp[] | {cli: "\(.client.ip):\(.client.port)", srv: "\(.server.ip):\(.server.port)", key: .key, hash_id: .hash_id}' | \
+    while read -r flow; do
+      key=$(echo "${flow}" | jq -r .key)
+      hash_id=$(echo "${flow}" | jq -r .hash_id)
+      curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/flow/live/overview.lua?ifid=0&flow_key=${key}&flow_hash_id=${hash_id}&counters=true" | \
+        jq -c --argjson flow "${flow}" '{cli: $flow.cli, srv: $flow.srv, negotiated_group: .rsp.flow.negotiated_group, l7_transport_version: .rsp.flow.l7_transport_version, pqc_state: .rsp.flow.pqc_state}'
+    done | jq -s -c 'sort_by(.cli) | .[]'
 
 post: |
-  curl -s -u admin:admin  -H "Content-Type: application/json" -d '{"ifid": 0, "status": "any"}' http://localhost:3333/lua/rest/v2/get/flow/alert/list.lua
+  curl -s -u admin:admin  -H "Content-Type: application/json" -d '{"ifid": 0, "status": "any"}' http://localhost:3333/lua/rest/v2/get/flow/alert/list.lua | \
+    jq -c '.rsp.records |= sort_by(.cli_ip.value, .cli_port.value)'
+
+  # The ClickHouse DB of the test depends on the test slot, derived here from
+  # the HTTP port (rewritten by run-one.sh for parallel slots)
+  port=$(echo "localhost:3333" | cut -d: -f2)
+  if [ "${port}" = "3333" ]; then db="ntopngtests"; else db="ntopngtests_$((port - 3300))"; fi
+
+  # Flows are flushed to ClickHouse when the interface is shut down: wait for
+  # the 17 flows of the pcap (at most 30 seconds)
+  for i in $(seq 1 30); do
+    n=$(clickhouse-client -q "SELECT count() FROM ${db}.flows" < /dev/null 2>/dev/null)
+    [ "${n:-0}" -ge 17 ] && break
+    sleep 1
+  done
+
+  # Key exchange of the historical flows, with the TLS client offer
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "select_clause": "IPV4_SRC_ADDR,IP_SRC_PORT,IPV4_DST_ADDR,IP_DST_PORT,NEGOTIATED_GROUP,L7_TRANSPORT_VERSION,PQC_STATE,PROTOCOL_INFO_JSON", "begin_time_clause": 0, "end_time_clause": 2000000000, "maxhits_clause": 1000, "order_by_clause": "IPV4_SRC_ADDR,IP_SRC_PORT"}' http://localhost:3333/lua/pro/rest/v2/get/db/flows.lua | \
+    jq -c '.rsp[] | {cli: "\(.IPV4_SRC_ADDR):\(.IP_SRC_PORT)", srv: "\(.IPV4_DST_ADDR):\(.IP_DST_PORT)", negotiated_group: .NEGOTIATED_GROUP, l7_transport_version: .L7_TRANSPORT_VERSION, pqc_state: .PQC_STATE, tls_client_offer: ((.PROTOCOL_INFO_JSON | fromjson? // {}) | .proto.tls // {} | {client_ciphers, client_supported_groups, client_key_share_groups, client_signature_algorithms, server_cipher})}'
