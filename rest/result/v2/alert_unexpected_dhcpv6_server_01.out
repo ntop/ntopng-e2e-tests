@@ -9,9 +9,9 @@
 {"host":"fd00:6::fd","score_as_client":10,"score_as_server":0}
 {"host":"fd00:6::fe","score_as_client":10,"score_as_server":0}
 {"host":"fd00:6::fc","score_as_client":0,"score_as_server":90}
-{"alert":"Unexpected DHCP server found","cli_ip":"fd00:6::fd","cli_port":"547","cli_role":null,"description":"Unexpected DHCP server found: fd00:6::2","score":100,"srv_ip":"fd00:6::2","srv_port":"547","srv_role":"attacker","vlan":0}
-{"alert":"Unexpected DHCP server found","cli_ip":"fd00:6::fe","cli_port":"547","cli_role":null,"description":"Unexpected DHCP server found: fd00:6::2","score":100,"srv_ip":"fd00:6::2","srv_port":"547","srv_role":"attacker","vlan":0}
-{"alert":"Unexpected DHCP server found","cli_ip":"fe80::20","cli_port":"546","cli_role":null,"description":"Unexpected DHCP server found: fd00:6::2","score":100,"srv_ip":"fd00:6::2","srv_port":"547","srv_role":"attacker","vlan":0}
-{"alert":"Unexpected DHCP server found","cli_ip":"fe80::21","cli_port":"546","cli_role":null,"description":"Unexpected DHCP server found: fd00:6::2","score":100,"srv_ip":"fd00:6::2","srv_port":"547","srv_role":"attacker","vlan":0}
-{"alert":"Unexpected DHCP server found","cli_ip":"fe80::22","cli_port":"546","cli_role":null,"description":"Unexpected DHCP server found: fd00:6::2","score":100,"srv_ip":"fd00:6::2","srv_port":"547","srv_role":"attacker","vlan":0}
-{"alert":"Unexpected DHCP server found","cli_ip":"fe80::32","cli_port":"546","cli_role":null,"description":"Unexpected DHCP server found: fd00:6::fc","score":100,"srv_ip":"fd00:6::fc","srv_port":"547","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) DHCP Server","cli_ip":"fd00:6::fd","cli_port":"547","cli_role":null,"description":"Unexpected (rogue) DHCP server: fd00:6::2","score":100,"srv_ip":"fd00:6::2","srv_port":"547","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) DHCP Server","cli_ip":"fd00:6::fe","cli_port":"547","cli_role":null,"description":"Unexpected (rogue) DHCP server: fd00:6::2","score":100,"srv_ip":"fd00:6::2","srv_port":"547","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) DHCP Server","cli_ip":"fe80::20","cli_port":"546","cli_role":null,"description":"Unexpected (rogue) DHCP server: fd00:6::2","score":100,"srv_ip":"fd00:6::2","srv_port":"547","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) DHCP Server","cli_ip":"fe80::21","cli_port":"546","cli_role":null,"description":"Unexpected (rogue) DHCP server: fd00:6::2","score":100,"srv_ip":"fd00:6::2","srv_port":"547","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) DHCP Server","cli_ip":"fe80::22","cli_port":"546","cli_role":null,"description":"Unexpected (rogue) DHCP server: fd00:6::2","score":100,"srv_ip":"fd00:6::2","srv_port":"547","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) DHCP Server","cli_ip":"fe80::32","cli_port":"546","cli_role":null,"description":"Unexpected (rogue) DHCP server: fd00:6::fc","score":100,"srv_ip":"fd00:6::fc","srv_port":"547","srv_role":"attacker","vlan":0}
