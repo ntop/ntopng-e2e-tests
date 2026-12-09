@@ -23,7 +23,8 @@ ignore:
   - row_id
   - mitre_technique
 
-# Post-quantum key exchange of the flows: the Obsolete non-PQC Host alerts,
+# Post-quantum key exchange of the flows: the Obsolete non-PQC Host alerts
+# (derived from PQC_STATE: 3 client, 4 server, 5 both, no alert otherwise),
 # and the negotiated key exchange of the live flows (flow details) and of the
 # flows dumped to ClickHouse (NEGOTIATED_GROUP, L7_TRANSPORT_VERSION, PQC_STATE
 # columns, TLS client offer in PROTOCOL_INFO_JSON). PQC_STATE: 0 unknown (e.g.
