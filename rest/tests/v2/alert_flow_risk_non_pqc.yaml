@@ -26,14 +26,20 @@ ignore:
 # Post-quantum key exchange of the flows: the Obsolete non-PQC Host alerts,
 # and the negotiated key exchange of the live flows (flow details) and of the
 # flows dumped to ClickHouse (NEGOTIATED_GROUP, L7_TRANSPORT_VERSION, PQC_STATE
-# columns, TLS client offer in PROTOCOL_INFO_JSON). PQC_STATE: 2 encrypted but
-# not analysed (SSH), 3 classical (the client did not offer post-quantum),
-# 4 classical (the server did not choose it), 7 hybrid, 8 post-quantum only,
-# 9 encrypted but handshake not seen.
+# columns, TLS client offer in PROTOCOL_INFO_JSON). PQC_STATE: 0 unknown (e.g.
+# only the server side of an SSH session), 3 classical (the client did not
+# offer or prefer post-quantum), 4 classical (the server did not choose it),
+# 5 classical (SSH 1), 7 hybrid, 8 post-quantum only, 9 encrypted but
+# handshake not seen.
 #
 # SSH flows (192.168.16.213, 192.168.1.10, 192.168.1.126): SSHv2 from the
 # key exchange or from the banners; synthetic SSH 1 session (client
-# 192.168.250.20:40002, banners SSH-1.5 and SSH-1.99): SSHv1
+# 192.168.250.20:40002, banners SSH-1.5 and SSH-1.99): SSHv1, classical.
+# SSH key exchanges of the nDPI test ssh_pqc_kex.pcapng (client
+# 192.168.250.20, ports 39344 hybrid, 39354 server without post-quantum,
+# 39368 classical client) and synthetic ones (40003: classical method first
+# in the client list, both peers support ML-KEM; 40004: NIST hybrid not first
+# in the client list)
 # TLS flows of the nDPI test tls_pqc_groups.pcapng (real traffic, client
 # 192.168.250.20, server 192.168.250.10:443): MLKEM768, MLKEM1024,
 # X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024, client post-quantum
@@ -69,10 +75,10 @@ post: |
   if [ "${port}" = "3333" ]; then db="ntopngtests"; else db="ntopngtests_$((port - 3300))"; fi
 
   # Flows are flushed to ClickHouse when the interface is shut down: wait for
-  # the 19 flows of the pcap (at most 30 seconds)
+  # the 24 flows of the pcap (at most 30 seconds)
   for i in $(seq 1 30); do
     n=$(clickhouse-client -q "SELECT count() FROM ${db}.flows" < /dev/null 2>/dev/null)
-    [ "${n:-0}" -ge 19 ] && break
+    [ "${n:-0}" -ge 24 ] && break
     sleep 1
   done
 
