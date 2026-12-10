@@ -1,0 +1,37 @@
+# Traffic rules: tags of the alerts of each rule (saved, listed, simulated) and removal of a
+# deleted tag from the rules
+input: test_01.pcap
+
+ignore:
+
+runtime: |
+  R="http://localhost:3333/lua/rest/v2"
+  P="http://localhost:3333/lua/pro/rest/v2"
+  post() {
+    curl -s -u admin:admin -H "Content-Type: application/json" -d "$2" "$1"
+  }
+  rules() {
+    curl -s -u admin:admin "${P}/get/interface/traffic_rules/data.lua?ifid=0" | jq -c '{rc: .rc_str, rules: [.rsp[] | {rule_type, frequency, severity_id, tag_ids, tags: [.tags[].name]}]}'
+  }
+  simulate() {
+    post "${R}/exec/notification/simulate.lua" "$1" | jq -c '{rc: .rc_str, alerts: [.rsp[]? | {severity, recipients: [.recipients[] | [.name, .status, [.policies[] | .name]]]}]}'
+  }
+  RULE='"ifid": "0", "rule_type": "interface", "rule_target": "0", "metric": "iface:traffic", "metric_type": "throughput", "threshold": "1000", "threshold_sign": "1"'
+  HOST_RULE='"ifid": "0", "rule_type": "Host", "rule_target": "192.168.1.10", "metric": "host:traffic", "metric_type": "volume", "threshold": "1000", "threshold_sign": "1"'
+  post "${R}/edit/tag/tag.lua" '{"tags": [{"tag_id": 40, "tag_name": "Tag40", "color": "#ff0000", "description": "", "tag_protocols": "", "tag_risks": "", "tag_ttl": 0}, {"tag_id": 41, "tag_name": "Tag41", "color": "#00ff00", "description": "", "tag_protocols": "", "tag_risks": "", "tag_ttl": 0}]}' | jq -c '{rc: .rc_str}'
+  post "${R}/add/notification/recipient.lua" '{"recipient_name": "R1", "endpoint_conf_type": "webhook", "webhook_url": "http://127.0.0.1:9/r1"}' | jq -c '{rc: .rc_str}'
+  post "${R}/add/notification/policy.lua" '{"policy_name": "Tag41", "policy_notifications_type": "alerts", "policy_minimum_severity": "3", "policy_labels": "41", "policy_recipients": "1"}' | jq -c '{rc: .rc_str}'
+  # No tags
+  post "${P}/add/interface/traffic_rules/rule.lua" "{${RULE}, \"frequency\": \"5min\"}" | jq -c '{rc: .rc_str, tag_ids: .rsp.tag_ids}'
+  # Tags 40 and 41, interface and host rules
+  post "${P}/add/interface/traffic_rules/rule.lua" "{${RULE}, \"frequency\": \"hour\", \"tag_ids\": \"40,41\"}" | jq -c '{rc: .rc_str, tag_ids: .rsp.tag_ids}'
+  post "${P}/add/interface/traffic_rules/rule.lua" "{${HOST_RULE}, \"frequency\": \"hour\", \"tag_ids\": \"41\"}" | jq -c '{rc: .rc_str, tag_ids: .rsp.tag_ids}'
+  rules
+  # No tags: the policy does not match; tag 41: it matches (interface and host alerts)
+  simulate '{"simulation_source": "traffic_rule", "rule_type": "interface", "rule_target": "0"}'
+  simulate '{"simulation_source": "traffic_rule", "rule_type": "interface", "rule_target": "0", "tag_ids": "40,41"}'
+  simulate '{"simulation_source": "traffic_rule", "rule_type": "Host", "rule_target": "192.168.1.10", "tag_ids": "41"}'
+  # A deleted tag is removed from the rules
+  post "${R}/delete/tag/tag.lua" '{"tag_id": "41"}' | jq -c '{rc: .rc_str}'
+  rules
+  post "${R}/delete/notification/policy.lua" '{"policy_id": "0"}' > /dev/null

@@ -1,0 +1,12 @@
+{"rc":"OK"}
+{"rc":"OK"}
+{"rc":"OK"}
+{"rc":"OK"}
+{"rc":"OK","rsp":{"id":"bytes__5min_1_192.168.1.1_1"}}
+{"rc":"OK","rsp":{"id":"bytes__hour_1_192.168.1.1_1"}}
+{"rc":"INVALID_ARGUMENTS","rsp":{"error":"invalid_rule"}}
+{"rc":"OK","rules":[{"id":"bytes__5min_1_192.168.1.1_1","severity_id":null,"tag_ids":[]},{"id":"bytes__hour_1_192.168.1.1_1","severity_id":6,"tag_ids":[40,41]}]}
+{"alerts":[{"recipients":[],"severity":"Error"}],"rc":"OK"}
+{"alerts":[{"recipients":[["R1","match",["Critical","Tag41"]]],"severity":"Critical"}],"rc":"OK"}
+{"rc":"OK"}
+{"rc":"OK","rules":[{"id":"bytes__5min_1_192.168.1.1_1","severity_id":null,"tag_ids":[]},{"id":"bytes__hour_1_192.168.1.1_1","severity_id":6,"tag_ids":[40]}]}

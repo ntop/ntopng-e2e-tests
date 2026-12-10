@@ -1,0 +1,38 @@
+# SNMP device rules: severity and tags of the alerts of each rule (saved, listed, validated,
+# simulated) and removal of a deleted tag from the rules
+input: test_01.pcap
+
+ignore:
+
+runtime: |
+  R="http://localhost:3333/lua/rest/v2"
+  P="http://localhost:3333/lua/pro/rest/v2"
+  post() {
+    curl -s -u admin:admin -H "Content-Type: application/json" -d "$2" "$1"
+  }
+  rules() {
+    curl -s -u admin:admin "${P}/get/snmp/device/rules.lua?ifid=0" | jq -c '{rc: .rc_str, rules: [.rsp[] | {id, severity_id, tag_ids}]}'
+  }
+  simulate() {
+    post "${R}/exec/notification/simulate.lua" "$1" | jq -c '{rc: .rc_str, alerts: [.rsp[]? | {severity, recipients: [.recipients[] | [.name, .status, [.policies[] | .name]]]}]}'
+  }
+  RULE='"ifid": "0", "snmp_device": "192.168.1.1", "snmp_device_port": "1", "metric": "bytes", "metric_type": "throughput", "threshold": "1000", "rule_threshold_sign": "1"'
+  post "${R}/edit/tag/tag.lua" '{"tags": [{"tag_id": 40, "tag_name": "Tag40", "color": "#ff0000", "description": "", "tag_protocols": "", "tag_risks": "", "tag_ttl": 0}, {"tag_id": 41, "tag_name": "Tag41", "color": "#00ff00", "description": "", "tag_protocols": "", "tag_risks": "", "tag_ttl": 0}]}' | jq -c '{rc: .rc_str}'
+  post "${R}/add/notification/recipient.lua" '{"recipient_name": "R1", "endpoint_conf_type": "webhook", "webhook_url": "http://127.0.0.1:9/r1"}' | jq -c '{rc: .rc_str}'
+  post "${R}/add/notification/policy.lua" '{"policy_name": "Critical", "policy_notifications_type": "alerts", "policy_minimum_severity": "6", "policy_recipients": "1"}' | jq -c '{rc: .rc_str}'
+  post "${R}/add/notification/policy.lua" '{"policy_name": "Tag41", "policy_notifications_type": "alerts", "policy_minimum_severity": "3", "policy_labels": "41", "policy_recipients": "1"}' | jq -c '{rc: .rc_str}'
+  # No severity and no tags: error alerts
+  post "${P}/add/snmp/device/rule.lua" "{${RULE}, \"frequency\": \"5min\"}" | jq -c '{rc: .rc_str, rsp}'
+  # Critical, tags 40 and 41
+  post "${P}/add/snmp/device/rule.lua" "{${RULE}, \"frequency\": \"hour\", \"severity_id\": \"6\", \"tag_ids\": \"40,41\"}" | jq -c '{rc: .rc_str, rsp}'
+  # Invalid: debug severity
+  post "${P}/add/snmp/device/rule.lua" "{${RULE}, \"frequency\": \"day\", \"severity_id\": \"1\"}" | jq -c '{rc: .rc_str, rsp}'
+  rules
+  # Error, no tags: no policy matches; Critical with tag 41: both policies match
+  simulate '{"simulation_source": "snmp_rule", "snmp_device": "192.168.1.1"}'
+  simulate '{"simulation_source": "snmp_rule", "snmp_device": "192.168.1.1", "severity_id": "6", "tag_ids": "40,41"}'
+  # A deleted tag is removed from the rules
+  post "${R}/delete/tag/tag.lua" '{"tag_id": "41"}' | jq -c '{rc: .rc_str}'
+  rules
+  post "${R}/delete/notification/policy.lua" '{"policy_id": "0"}' > /dev/null
+  post "${R}/delete/notification/policy.lua" '{"policy_id": "1"}' > /dev/null

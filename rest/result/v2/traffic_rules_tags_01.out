@@ -1,0 +1,12 @@
+{"rc":"OK"}
+{"rc":"OK"}
+{"rc":"OK"}
+{"rc":"OK","tag_ids":[]}
+{"rc":"OK","tag_ids":[40,41]}
+{"rc":"OK","tag_ids":[41]}
+{"rc":"OK","rules":[{"frequency":"5min","rule_type":"interface","severity_id":null,"tag_ids":[],"tags":[]},{"frequency":"hour","rule_type":"interface","severity_id":null,"tag_ids":[40,41],"tags":["Tag40","Tag41"]},{"frequency":"hour","rule_type":"Host","severity_id":null,"tag_ids":[41],"tags":["Tag41"]}]}
+{"alerts":[{"recipients":[],"severity":"Error"}],"rc":"OK"}
+{"alerts":[{"recipients":[["R1","match",["Tag41"]]],"severity":"Error"}],"rc":"OK"}
+{"alerts":[{"recipients":[["R1","match",["Tag41"]]],"severity":"Error"}],"rc":"OK"}
+{"rc":"OK"}
+{"rc":"OK","rules":[{"frequency":"5min","rule_type":"interface","severity_id":null,"tag_ids":[],"tags":[]},{"frequency":"hour","rule_type":"interface","severity_id":null,"tag_ids":[40],"tags":["Tag40"]},{"frequency":"hour","rule_type":"Host","severity_id":null,"tag_ids":[],"tags":[]}]}
