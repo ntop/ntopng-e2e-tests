@@ -22,10 +22,10 @@ post: |
   if [ "${port}" = "3333" ]; then db="ntopngtests"; else db="ntopngtests_$((port - 3300))"; fi
 
   # Flows are flushed to ClickHouse when the interface is shut down: wait for
-  # the 24 flows of the pcap (at most 30 seconds)
+  # the 28 flows of the pcap (at most 30 seconds)
   for i in $(seq 1 30); do
     n=$(clickhouse-client -q "SELECT count() FROM ${db}.flows" < /dev/null 2>/dev/null)
-    [ "${n:-0}" -ge 24 ] && break
+    [ "${n:-0}" -ge 28 ] && break
     sleep 1
   done
 
