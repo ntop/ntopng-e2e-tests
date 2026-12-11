@@ -1,0 +1,3 @@
+{"success":true}
+{"rc":0,"rc_str":"OK","rc_str_hr":"Success","rsp":{"success":true}}
+{"alert_id":{"label":"Broadcast Non-UDP Traffic","value":"67"},"alert_name":"Broadcast Non-UDP Traffic","cli_ip":"192.168.1.10","l4":"ICMP","severity":5,"srv_ip":"192.168.1.255"}

@@ -1,0 +1,20 @@
+input: flow_tcp_packets_issues.pcap
+
+ignore:
+  - date
+  - tstamp
+  - title
+  - historical_url
+  - query_duration_msec
+  - epoch_begin
+  - epoch_end
+  - duration
+  - num_records_processed
+
+pre: |
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "action": "disable"}' http://localhost:3333/lua/toggle_all_checks.lua
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "check_subdir": "flow", "script_key": "tcp_packets_issues"}' http://localhost:3333/lua/rest/v2/enable/check.lua
+  curl -s -u admin:admin -d 'check_subdir=flow' -d 'script_key=tcp_packets_issues' --data-urlencode 'JSON={"all":{"enabled":true,"script_conf":{"retransmissions":{"enabled":true,"threshold":1},"out_of_orders":{"enabled":true,"threshold":1},"packet_loss":{"enabled":true,"threshold":1}}}}' http://localhost:3333/lua/rest/v2/set/checks/check_config.lua
+
+post: |
+  curl -s -u admin:admin  -H "Content-Type: application/json" -d '{"ifid": 0, "status": "any"}' http://localhost:3333/lua/rest/v2/get/flow/alert/list.lua

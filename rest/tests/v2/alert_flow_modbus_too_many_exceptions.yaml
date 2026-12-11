@@ -1,0 +1,25 @@
+input: flow_modbus_too_many_exceptions.pcap
+
+localnet: 192.168.1.0/24
+
+ignore:
+  - date
+  - tstamp
+  - title
+  - historical_url
+  - query_duration_msec
+  - epoch_begin
+  - epoch_end
+  - duration
+  - num_records_processed
+  - bytes
+  - packets
+  - Traffic:
+
+pre: |
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "action": "disable"}' http://localhost:3333/lua/toggle_all_checks.lua
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "check_subdir": "flow", "script_key": "modbus_too_many_exceptions"}' http://localhost:3333/lua/rest/v2/enable/check.lua
+  curl -s -u admin:admin -X POST http://localhost:3333/lua/rest/v2/set/checks/check_config.lua --data-urlencode 'check_subdir=flow' --data-urlencode 'script_key=modbus_too_many_exceptions' --data-urlencode 'JSON={"all":{"enabled":true,"script_conf":{"operator":"gt","threshold":1}}}'
+
+post: |
+  curl -s -u admin:admin  -H "Content-Type: application/json" -d '{"ifid": 0, "status": "any"}' http://localhost:3333/lua/rest/v2/get/flow/alert/list.lua
