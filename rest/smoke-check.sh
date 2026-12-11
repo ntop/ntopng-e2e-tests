@@ -64,6 +64,11 @@ ADMIN_PARAMS=$(real_params)
 declare -A EXTRA_PARAMS=(
     # The capture lasts 60 s by default, longer than the curl timeout
     [/lua/rest/v2/get/pcap/live_traffic.lua]="&duration=5"
+    # Checked before the permission: without them everybody gets INVALID_ARGUMENTS
+    [/lua/pro/rest/v2/get/pqc/distribution.lua]="&pqc_distribution=version"
+    [/lua/pro/rest/v2/get/pqc/drilldown.lua]="&pqc_dimension=version&pqc_value=TLSv1.3"
+    [/lua/pro/rest/v2/get/pqc/hosts.lua]="&pqc_role=host"
+    [/lua/pro/rest/v2/get/pqc/trend.lua]="&pqc_dimension=version"
 )
 
 # $1 = who (admin|user|anon), $2 = path: the URL called, as shown in the report

@@ -1,0 +1,45 @@
+input: non_pqc.pcap
+
+localnet: 192.168.16.213,192.168.1.10,192.168.1.126,192.168.250.20
+
+requires: pro
+
+clickhouse: true
+
+# Post-quantum posture (pro/rest/v2/get/pqc): same pcap as
+# alert_flow_risk_non_pqc, see there for the flows. Each endpoint must answer
+# with the ifid (it was refused with INVALID_INTERFACE) and, as the page opened
+# from the menu, without it (interface of the session).
+
+pre: |
+  # Disable everything not related to this test
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "action": "disable"}' http://localhost:3333/lua/toggle_all_checks.lua -o /dev/null
+
+post: |
+  # The ClickHouse DB of the test depends on the test slot, derived here from
+  # the HTTP port (rewritten by run-one.sh for parallel slots)
+  port=$(echo "localhost:3333" | cut -d: -f2)
+  if [ "${port}" = "3333" ]; then db="ntopngtests"; else db="ntopngtests_$((port - 3300))"; fi
+
+  # Flows are flushed to ClickHouse when the interface is shut down: wait for
+  # the 24 flows of the pcap (at most 30 seconds)
+  for i in $(seq 1 30); do
+    n=$(clickhouse-client -q "SELECT count() FROM ${db}.flows" < /dev/null 2>/dev/null)
+    [ "${n:-0}" -ge 24 ] && break
+    sleep 1
+  done
+
+  pqc() { curl -s -u admin:admin "http://localhost:3333/lua/pro/rest/v2/get/pqc/${1}.lua?epoch_begin=0&epoch_end=2000000000&${2}"; }
+
+  pqc summary "ifid=0" | jq -c '{summary: .rc_str, rsp: .rsp}'
+  pqc summary "" | jq -c '{summary_no_ifid: .rc_str, rsp: .rsp}'
+  for dimension in version key_exchange group; do
+    pqc distribution "ifid=0&pqc_distribution=${dimension}" | jq -c --arg d "${dimension}" '{distribution: $d, rc_str, rsp: (.rsp | sort_by(.key))}'
+  done
+  pqc trend "ifid=0&pqc_dimension=compliance&pqc_bucket=month" | jq -c '{trend: .rc_str, rsp: (.rsp | map(del(.epoch)) | sort_by(.key, .flows))}'
+  pqc drilldown "ifid=0&pqc_dimension=key_exchange&pqc_value=hybrid" | jq -c '{drilldown: .rc_str, recordsTotal, rsp: (.rsp | sort_by(.asset))}'
+  pqc hosts "ifid=0&pqc_role=host&length=100" | jq -c '{hosts: .rc_str, recordsTotal, rsp: (.rsp | sort_by(.ip))}'
+  pqc top_talkers "ifid=0&length=100" | jq -c '{top_talkers: .rc_str, recordsTotal, rsp: (.rsp | sort_by(.src_ip, .dst_ip))}'
+  pqc ciphers "ifid=0" | jq -c '{ciphers: .rc_str}'
+  pqc export "ifid=0&pqc_format=json" | jq -c '{export: .rc_str, rows: (.rsp | length)}'
+  pqc cbom "ifid=0" | jq -c '{cbom: .bomFormat, services: ([.services[].name] | sort)}'
