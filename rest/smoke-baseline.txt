@@ -10,6 +10,8 @@ anon denied /lua/pro/rest/v2/add/filters/snapshot.lua
 user allowed /lua/pro/rest/v2/add/filters/snapshot.lua
 anon denied /lua/pro/rest/v2/add/filters/traffic_profile.lua
 user denied /lua/pro/rest/v2/add/filters/traffic_profile.lua
+anon denied /lua/pro/rest/v2/add/host/asset_tag.lua
+user denied /lua/pro/rest/v2/add/host/asset_tag.lua
 anon denied /lua/pro/rest/v2/add/infrastructure/instance.lua
 user denied /lua/pro/rest/v2/add/infrastructure/instance.lua
 anon denied /lua/pro/rest/v2/add/interface/db_flows.lua
