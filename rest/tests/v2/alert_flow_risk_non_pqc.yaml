@@ -27,9 +27,11 @@ ignore:
 # and the negotiated key exchange of the live flows (flow details) and of the
 # flows dumped to ClickHouse (NEGOTIATED_GROUP, L7_TRANSPORT_VERSION, PQC_STATE
 # columns, TLS client offer in PROTOCOL_INFO_JSON). PQC_STATE: 0 unknown (e.g.
-# only the server side of an SSH session), 3 classical (the client did not
+# only the server side of an SSH session), 2 not analysed, 3 classical (the
+# client did not
 # offer or prefer post-quantum), 4 classical (the server did not choose it),
-# 5 classical (SSH 1), 7 hybrid, 8 post-quantum only, 9 encrypted but
+# 5 classical (SSH 1, IKEv2 client offer unknown), 6 client post-quantum and
+# server unknown, 7 hybrid, 8 post-quantum only, 9 encrypted but
 # handshake not seen.
 #
 # SSH flows (192.168.16.213, 192.168.1.10, 192.168.1.126): SSHv2 from the
@@ -53,6 +55,13 @@ ignore:
 # imap-starttls.pcap, -> 143); FTP AUTH TLS (nDPI test ftp-start-tls.pcap,
 # -> 21) and implicit FTPS (copy of the 58228 flow, X25519MLKEM768, moved to
 # 192.168.250.20:40005 -> 990)
+# IPsec flows of the nDPI test ikev2_pqc.pcapng (server 192.168.250.10), port
+# 500: IKEv2 x25519 + ML-KEM-768 (192.168.250.21), ML-KEM-768 only (.22),
+# MODP-2048 (.23: the client offers ML-KEM too, but nDPI keeps only its last
+# proposal: 5, client offer unknown) and IKEv1 (.24: 2, not analysed); on port
+# 4500 the same VPNs, without IKE_SA_INIT (2). Synthetic ones made with the same
+# packets: server classical with ML-KEM in the last proposal of the client
+# (.25: 4), no answer with (.26: 6) and without (.27: 0) ML-KEM in it
 
 pre: |
   # Only interested in PQC
@@ -80,10 +89,10 @@ post: |
   if [ "${port}" = "3333" ]; then db="ntopngtests"; else db="ntopngtests_$((port - 3300))"; fi
 
   # Flows are flushed to ClickHouse when the interface is shut down: wait for
-  # the 28 flows of the pcap (at most 30 seconds)
+  # the 38 flows of the pcap (at most 30 seconds)
   for i in $(seq 1 30); do
     n=$(clickhouse-client -q "SELECT count() FROM ${db}.flows" < /dev/null 2>/dev/null)
-    [ "${n:-0}" -ge 28 ] && break
+    [ "${n:-0}" -ge 38 ] && break
     sleep 1
   done
 
