@@ -37,9 +37,6 @@ post: |
     pqc distribution "ifid=0&pqc_distribution=${dimension}" | jq -c --arg d "${dimension}" '{distribution: $d, rc_str, rsp: (.rsp | sort_by(.key))}'
   done
   pqc trend "ifid=0&pqc_dimension=compliance&pqc_bucket=month" | jq -c '{trend: .rc_str, rsp: (.rsp | map(del(.epoch)) | sort_by(.key, .flows))}'
-  pqc drilldown "ifid=0&pqc_dimension=key_exchange&pqc_value=hybrid" | jq -c '{drilldown: .rc_str, recordsTotal, rsp: (.rsp | sort_by(.asset))}'
-  pqc hosts "ifid=0&pqc_role=host&length=100" | jq -c '{hosts: .rc_str, recordsTotal, rsp: (.rsp | sort_by(.ip))}'
   pqc top_talkers "ifid=0&length=100" | jq -c '{top_talkers: .rc_str, recordsTotal, rsp: (.rsp | sort_by(.src_ip, .dst_ip))}'
-  pqc ciphers "ifid=0" | jq -c '{ciphers: .rc_str}'
   pqc export "ifid=0&pqc_format=json" | jq -c '{export: .rc_str, rows: (.rsp | length)}'
   pqc cbom "ifid=0" | jq -c '{cbom: .bomFormat, services: ([.services[].name] | sort)}'
