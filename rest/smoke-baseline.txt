@@ -566,16 +566,10 @@ anon denied /lua/pro/rest/v2/get/pqc/asset.lua
 user denied /lua/pro/rest/v2/get/pqc/asset.lua
 anon denied /lua/pro/rest/v2/get/pqc/cbom.lua
 user denied /lua/pro/rest/v2/get/pqc/cbom.lua
-anon denied /lua/pro/rest/v2/get/pqc/ciphers.lua
-user denied /lua/pro/rest/v2/get/pqc/ciphers.lua
 anon denied /lua/pro/rest/v2/get/pqc/distribution.lua
 user denied /lua/pro/rest/v2/get/pqc/distribution.lua
-anon denied /lua/pro/rest/v2/get/pqc/drilldown.lua
-user denied /lua/pro/rest/v2/get/pqc/drilldown.lua
 anon denied /lua/pro/rest/v2/get/pqc/export.lua
 user denied /lua/pro/rest/v2/get/pqc/export.lua
-anon denied /lua/pro/rest/v2/get/pqc/hosts.lua
-user denied /lua/pro/rest/v2/get/pqc/hosts.lua
 anon denied /lua/pro/rest/v2/get/pqc/summary.lua
 user denied /lua/pro/rest/v2/get/pqc/summary.lua
 anon denied /lua/pro/rest/v2/get/pqc/top_talkers.lua
