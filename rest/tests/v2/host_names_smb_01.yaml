@@ -1,0 +1,40 @@
+input: host_names_smb.pcap
+
+localnet: 192.168.6.0/24
+
+requires: pro
+
+clickhouse: true
+
+# SMB file names are not NetBIOS names (host_names_smb.pcap, generated with
+# scapy). nDPI reports SMB as NetBIOS.SMBv23 and the SMB file name
+# shares its memory with the NetBIOS name in the flow, so the file names
+# became the NetBIOS names of the clients:
+#   192.168.6.10  SMB2 CREATE "budget_2026" to 192.168.6.1:445, then NetBIOS
+#                 registration "PC-SMB"
+#   192.168.6.11  SMB2 CREATE "fatture_company" to 192.168.6.1:445
+#
+# Expected: .10 gets the NetBIOS name of the registration, .11 no names. The
+# file names are the info of the SMB flows and are in the "smb" block (not
+# "netbios") of their JSON in ClickHouse.
+# Note: the replayed flows all start in the same second, so without the fix
+# the name of .10 depended on the order of the periodic updates of its flows.
+
+pre: |
+  # Disable everything not related to this test
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "action": "disable"}' http://localhost:3333/lua/toggle_all_checks.lua -o /dev/null
+
+runtime: |
+  curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/flow/active_list.lua?ifid=0&start=0&length=100" | \
+    jq -c '[.rsp[] | {cli: "\(.client.ip):\(.client.port)", srv: "\(.server.ip):\(.server.port)", l7: .application.name, info: .info}] | sort_by(.cli) | .[]'
+
+  for h in 192.168.6.10 192.168.6.11 192.168.6.1; do
+    curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/host/data.lua?ifid=0&host=${h}" | jq -c --arg host "${h}" 'if .rc == 0 then {host: $host, names: ((.rsp.names | objects) // {})} else {host: $host, rc: .rc} end'
+  done
+
+post: |
+  # Flows are flushed to ClickHouse when the interface is shut down, wait a bit
+  sleep 5
+
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "select_clause": "IPV4_SRC_ADDR,IP_SRC_PORT,IPV4_DST_ADDR,IP_DST_PORT,PROTOCOL_INFO_JSON", "where_clause": "IP_DST_PORT=445", "begin_time_clause": 0, "end_time_clause": 2000000000, "maxhits_clause": 1000, "order_by_clause": "IPV4_SRC_ADDR,IP_SRC_PORT"}' http://localhost:3333/lua/pro/rest/v2/get/db/flows.lua | \
+    jq -c '.rsp[] | {cli: "\(.IPV4_SRC_ADDR):\(.IP_SRC_PORT)", srv: "\(.IPV4_DST_ADDR):\(.IP_DST_PORT)", proto: ((.PROTOCOL_INFO_JSON | fromjson? // {}) | .proto | {smb, netbios})}'

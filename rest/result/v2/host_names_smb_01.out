@@ -1,0 +1,8 @@
+{"cli":"192.168.6.10:137","info":"pc-smb","l7":"NetBIOS","srv":"192.168.6.255:137"}
+{"cli":"192.168.6.10:50000","info":"budget_2026","l7":"NetBIOS.SMBv23","srv":"192.168.6.1:445"}
+{"cli":"192.168.6.11:50001","info":"fatture_company","l7":"NetBIOS.SMBv23","srv":"192.168.6.1:445"}
+{"host":"192.168.6.10","names":{"netbios":"pc-smb"}}
+{"host":"192.168.6.11","names":{}}
+{"host":"192.168.6.1","names":{}}
+{"cli":"192.168.6.10:50000","proto":{"netbios":null,"smb":{"filename":"budget_2026"}},"srv":"192.168.6.1:445"}
+{"cli":"192.168.6.11:50001","proto":{"netbios":null,"smb":{"filename":"fatture_company"}},"srv":"192.168.6.1:445"}
