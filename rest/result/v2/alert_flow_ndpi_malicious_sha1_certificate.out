@@ -1,0 +1,3 @@
+{"success":true}
+{"rc":0,"rc_str":"OK","rc_str_hr":"Success","rsp":{"success":true}}
+{"alert_id":"80","alert_name":"Malicious SHA1 TLS Cert.","cli_ip":"2001:b07:a3d:c112:9726:f643:a838:b0c4","srv_ip":"2a00:1450:4002:414::2013"}
