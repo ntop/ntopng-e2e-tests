@@ -1,0 +1,31 @@
+input: local_networks_vlans.pcap
+
+localnet: 192.168.1.0/24
+
+options:
+  - -m=10.0.0.0/8
+  - -M=192.168.1.0/24=5,2001:db8::/48=27,0.0.0.0/0=30
+
+# Expected VLAN of the source networks (-M): packets whose source IP does not
+# match the configured (outer) VLAN are discarded without updating any
+# statistics. Sources not in a listed network are remote: checked against
+# 0.0.0.0/0 (IPv4, configured) and ::/0 (IPv6, not configured: not checked),
+# regardless of the local networks (-m). One UDP packet per case:
+# - 192.168.1.10 on VLAN 5: kept
+# - 192.168.1.10 on VLAN 7: discarded
+# - 192.168.1.10 QinQ outer 5 / inner 7: kept (outer VLAN checked), flow on VLAN 7
+# - 192.168.1.10 untagged: discarded
+# - 8.8.8.8 (remote) on VLAN 30: kept
+# - 8.8.8.8 (remote) on VLAN 5: discarded
+# - 10.1.1.1 (local for -m, not listed in -M: remote) on VLAN 99: discarded
+# - 2001:db8::1 on VLAN 27: kept
+# - 2001:db8::1 on VLAN 28: discarded
+# - 2001:db8:5::1 (remote, no ::/0 rule) on VLAN 44: kept
+#
+# Expected: 5 flows and 5 packets, 5 packets discarded.
+
+ignore:
+
+runtime: |
+  curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/interface/data.lua?ifid=0" | jq -c '{packets: .rsp.packets, vlan_mismatch_discards: .rsp.vlan_mismatch_discards}'
+  curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/flow/active.lua?ifid=0&perPage=100" | jq -c '[.rsp.data[] | {cli: .client.ip, srv: .server.ip, vlan: .vlan, cli_port: .client.port}] | sort_by(.cli_port) | .[]'
