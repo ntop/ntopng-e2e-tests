@@ -6,15 +6,15 @@ options:
   - -m=10.0.0.0/8
   - -M=192.168.1.0/24=5,2001:db8::/48=27,0.0.0.0/0=30
 
-# Expected VLAN of the networks (-M): packets whose source IP (or destination
-# IP, when the source has no expected VLAN) does not match the configured
-# (outer) VLAN are discarded without updating any statistics. IPs not in a
+# Expected VLAN of the networks (-M): packets whose source IP does not match
+# the configured (outer) VLAN are discarded without updating any statistics
+# (the destination IP is not checked). IPs not in a
 # listed network are remote: checked against 0.0.0.0/0 (IPv4, configured) and
 # ::/0 (IPv6, not configured: not checked), regardless of the local networks
 # (-m). One UDP packet per case:
 # - 192.168.1.10 on VLAN 5: kept
 # - 192.168.1.10 on VLAN 7: discarded
-# - 192.168.1.10 QinQ outer 5 / inner 7: kept (outer VLAN checked), flow on VLAN 7
+# - 192.168.1.10 QinQ outer 5 / inner 7: kept (outer VLAN checked)
 # - 192.168.1.10 untagged: discarded
 # - 8.8.8.8 (remote) on VLAN 30: kept
 # - 8.8.8.8 (remote) on VLAN 5: discarded
@@ -23,11 +23,12 @@ options:
 # - 2001:db8::1 on VLAN 28: discarded
 # - 2001:db8:5::1 (remote, no ::/0 rule) on VLAN 44: kept
 # - 2001:db8:5::1 (remote, no ::/0 rule) -> 2001:db8::2 on VLAN 27: kept
-#   (destination checked)
-# - 2001:db8:5::1 (remote, no ::/0 rule) -> 2001:db8::2 on VLAN 44: discarded
-#   (destination checked)
+# - 2001:db8:5::1 (remote, no ::/0 rule) -> 2001:db8::2 on VLAN 44: kept
+#   (destination not checked)
 #
-# Expected: 6 flows and 6 packets, 6 packets discarded.
+# -M implies --ignore-vlans: all the flows are on VLAN 0.
+#
+# Expected: 7 flows and 7 packets, 5 packets discarded.
 
 ignore:
 
