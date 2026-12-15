@@ -1,0 +1,24 @@
+# nDPI rules without "@protocol" in protos.txt (issue #11129): no "bad rule"
+# warning at startup, and the GUI edits of the custom applications (edit, add
+# host rule, delete) keep them when they rewrite the file
+input: dhcp_rogue.pcap
+
+protos: |
+  ip_risk_mask:192.0.2.1/32=0
+  ipv6_risk_mask:[2001:db8::1]=0
+  host_risk_mask:".e2e.invalid"=0
+  trusted_issuer_dn:"CN=e2e test issuer, O=ntop"
+
+runtime: |
+  # overwriteAppRules (a new application), twice: no duplicated rules
+  for i in 1 2; do
+    curl -s -G --data-urlencode "protocol_alias=E2eApp" --data-urlencode "custom_rules=host:e2e.example" http://localhost:3333/lua/rest/v2/edit/application/application.lua > /dev/null
+  done
+  # addAppRule (Sentinel=1025 in the protos.txt of the tests)
+  curl -s -d "application_id=1025" -d "host=sentinel2.e2e.example" http://localhost:3333/lua/rest/v2/add/category/host_rule.lua > /dev/null
+  # deleteAppRules
+  curl -s -G --data-urlencode "protocol_alias=Lando" http://localhost:3333/lua/rest/v2/delete/application/application.lua > /dev/null
+  # The rewritten file, one line per array item, without the protocol IDs
+  # given by nDPI (they change when nDPI adds protocols)
+  WORKING_DIR=$(curl -s http://localhost:3333/lua/rest/v2/get/ntopng/directories.lua | jq -r '.rsp.working_dir')
+  jq -R 'sub("(?<rule>@[^=]+)=[0-9]+$"; "\(.rule)")' "${WORKING_DIR}/protos.txt" | jq -s .

@@ -1,0 +1,1 @@
+["ip_risk_mask:192.0.2.1/32=0","ipv6_risk_mask:[2001:db8::1]=0","host_risk_mask:\".e2e.invalid\"=0","trusted_issuer_dn:\"CN=e2e test issuer, O=ntop\"","","# Charles","host:\"charles\"@Charles","","# Sebastian","host:\"sebastian\"@Sebastian","","# Sentinel","host:\"sentinel.com\"@Sentinel","host:\"sentinel2.e2e.example\"@Sentinel","","# E2eApp","host:\"e2e.example\"@E2eApp",""]
