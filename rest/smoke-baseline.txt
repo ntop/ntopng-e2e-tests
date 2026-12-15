@@ -700,6 +700,8 @@ anon denied /lua/pro/rest/v2/get/timeseries/ts_multi.lua
 user allowed /lua/pro/rest/v2/get/timeseries/ts_multi.lua
 anon denied /lua/pro/rest/v2/get/topology/flow.lua
 user allowed /lua/pro/rest/v2/get/topology/flow.lua
+anon denied /lua/pro/rest/v2/get/traffic_model/anomaly_settings.lua
+user denied /lua/pro/rest/v2/get/traffic_model/anomaly_settings.lua
 anon denied /lua/pro/rest/v2/get/traffic_model/calendar.lua
 user denied /lua/pro/rest/v2/get/traffic_model/calendar.lua
 anon denied /lua/pro/rest/v2/get/traffic_model/client_servers.lua
@@ -716,6 +718,12 @@ anon denied /lua/pro/rest/v2/get/traffic_model/expected_filters.lua
 user denied /lua/pro/rest/v2/get/traffic_model/expected_filters.lua
 anon denied /lua/pro/rest/v2/get/traffic_model/graph.lua
 user denied /lua/pro/rest/v2/get/traffic_model/graph.lua
+anon denied /lua/pro/rest/v2/get/traffic_model/host_issues.lua
+user denied /lua/pro/rest/v2/get/traffic_model/host_issues.lua
+anon denied /lua/pro/rest/v2/get/traffic_model/host_scores.lua
+user denied /lua/pro/rest/v2/get/traffic_model/host_scores.lua
+anon denied /lua/pro/rest/v2/get/traffic_model/issue_flows.lua
+user denied /lua/pro/rest/v2/get/traffic_model/issue_flows.lua
 anon denied /lua/pro/rest/v2/get/traffic_model/overview.lua
 user denied /lua/pro/rest/v2/get/traffic_model/overview.lua
 anon denied /lua/pro/rest/v2/get/traffic_model/protocols.lua
@@ -822,6 +830,12 @@ anon denied /lua/pro/rest/v2/set/snmp/auto_assign_role.lua
 user denied /lua/pro/rest/v2/set/snmp/auto_assign_role.lua
 anon denied /lua/pro/rest/v2/set/traffic_model/aggregate.lua
 user denied /lua/pro/rest/v2/set/traffic_model/aggregate.lua
+anon denied /lua/pro/rest/v2/set/traffic_model/anomaly_settings.lua
+user denied /lua/pro/rest/v2/set/traffic_model/anomaly_settings.lua
+anon denied /lua/pro/rest/v2/set/traffic_model/exception.lua
+user denied /lua/pro/rest/v2/set/traffic_model/exception.lua
+anon denied /lua/pro/rest/v2/set/traffic_model/recompute.lua
+user denied /lua/pro/rest/v2/set/traffic_model/recompute.lua
 anon denied /lua/pro/rest/v2/set/traffic_model/send_daily_report.lua
 user denied /lua/pro/rest/v2/set/traffic_model/send_daily_report.lua
 anon denied /lua/rest/v2/acknowledge/am_host/alerts.lua
@@ -1102,6 +1116,8 @@ anon denied /lua/rest/v2/get/flow/alert/score_to_severity.lua
 user allowed /lua/rest/v2/get/flow/alert/score_to_severity.lua
 anon denied /lua/rest/v2/get/flow/alert/ts.lua
 user denied /lua/rest/v2/get/flow/alert/ts.lua
+anon denied /lua/rest/v2/get/flow/asn_filter_options.lua
+user allowed /lua/rest/v2/get/flow/asn_filter_options.lua
 anon denied /lua/rest/v2/get/flow/bgp/general_stats.lua
 user allowed /lua/rest/v2/get/flow/bgp/general_stats.lua
 anon denied /lua/rest/v2/get/flow/bgp/looking_glass.lua
