@@ -77,6 +77,9 @@ cat tests/${TEST}.yaml | shyaml -q get-value post > ${POST_TEST}
 cat tests/${TEST}.yaml | shyaml -q get-values ignore > ${IGNORE}
 cat tests/${TEST}.yaml | shyaml -q get-values options > ${EXTRA_OPTIONS}
 
+# Lines appended to the custom protocols file (-p) before ntopng starts
+shyaml -q get-value protos < tests/${TEST}.yaml >> "${NTOPNG_TEST_CUSTOM_PROTOS}"
+
 # Preferences set before ntopng starts ('prefs': "<name> <value>" items, written
 # as ntopng.prefs.<name> to the Redis DB of the test, just flushed)
 shyaml -q get-values prefs < tests/${TEST}.yaml | while read -r PREF_NAME PREF_VALUE; do
