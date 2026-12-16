@@ -1,6 +1,5 @@
-{"packets":7,"vlan_mismatch_discards":5}
+{"packets":6,"vlan_mismatch_discards":6}
 {"cli":"192.168.1.10","cli_port":1000,"srv":"1.1.1.1","vlan":0}
-{"cli":"192.168.1.10","cli_port":1002,"srv":"1.1.1.1","vlan":0}
 {"cli":"8.8.8.8","cli_port":1004,"srv":"192.168.1.10","vlan":0}
 {"cli":"2001:db8::1","cli_port":1007,"srv":"2001:db8:1::1","vlan":0}
 {"cli":"2001:db8:5::1","cli_port":1009,"srv":"2001:db8:1::1","vlan":0}

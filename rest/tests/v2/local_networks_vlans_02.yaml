@@ -1,0 +1,33 @@
+input: local_networks_vlans.pcap
+
+localnet: 192.168.1.0/24
+
+options:
+  - -m=10.0.0.0/8
+  - -M=192.168.1.0/24=5,2001:db8::/48=27,0.0.0.0/0=30
+
+prefs:
+  - dynamic_sub_interfaces.ifid_0.mode vlan_mismatch
+
+# VLAN Mismatch disaggregation: the packets discarded by -M (same pcap and
+# options of local_networks_vlans_01) are analysed, with their (inner) VLAN,
+# on the "[VLAN Mismatch]" sub-interface, while the interface keeps only the
+# accepted ones, without VLAN. Discarded packets:
+# - 192.168.1.10 on VLAN 7
+# - 192.168.1.10 QinQ outer 5 / inner 7
+# - 192.168.1.10 untagged
+# - 8.8.8.8 (remote) on VLAN 5
+# - 10.1.1.1 (remote for -M) on VLAN 99
+# - 2001:db8::1 on VLAN 28
+#
+# Expected: interface 6 packets, 6 discarded; sub-interface 6 packets and
+# 6 flows, hosts on their VLAN (the flows are listed by the new_flows counter:
+# a sub-interface ages them on the wall clock, not on the pcap time).
+
+ignore:
+
+runtime: |
+  curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/interface/data.lua?ifid=0" | jq -c '{packets: .rsp.packets, vlan_mismatch_discards: .rsp.vlan_mismatch_discards}'
+  SUB_IFID=$(curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/ntopng/interfaces.lua" | jq -r '.rsp[] | select(.ifname | endswith("[VLAN Mismatch]")) | .ifid')
+  curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/interface/data.lua?ifid=${SUB_IFID}" | jq -c '{packets: .rsp.packets, new_flows: .rsp.new_flows}'
+  curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/host/active.lua?ifid=${SUB_IFID}&perPage=100" | jq -c '[.rsp.data[] | {ip: .ip, vlan: .vlan}] | sort_by(.ip, .vlan) | .[]'
