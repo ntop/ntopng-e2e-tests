@@ -1,8 +1,6 @@
 input: tls_nosyn.pcap
 
 ignore:
-  - bps
-  - pps
   - score
 
 pre: |
