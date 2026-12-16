@@ -16,8 +16,6 @@ ignore:
   - bytes
   - packets
   - num_flows
-  - bps
-  - pps
   - country
   # HTTP request/response rates: computed by the periodic updates on the time
   # of the packets read, they depend on the timing of the pcap replay

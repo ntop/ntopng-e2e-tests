@@ -1,8 +1,6 @@
 input: test_01.pcap
 
 ignore:
-  - bps
-  - pps
   - country
 
 pre: |
