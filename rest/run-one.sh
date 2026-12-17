@@ -145,8 +145,6 @@ if [ -s "${NTOPNG_FILTERED_LOG}" ]; then
 elif grep "ERROR" "${COLLECTOR_LOG}" > "${COLLECTOR_ERRORS}" 2> /dev/null; then
     # Collector errors (its warnings are expected, e.g. the default ZMQ key)
 
-    cp ${COLLECTOR_LOG} logs/${TEST}.collector.log
-
     send_error "Collector Error" "The collector generated errors running '${TEST}'" "${COLLECTOR_ERRORS}"
     RC=1
 
@@ -222,6 +220,12 @@ else
         RC=1
     fi
 
+fi
+
+# The collector log of a failed test, whatever the failure (e.g. ntopng that
+# received nothing from nProbe)
+if [ "${RC}" -ne "0" ] && [ -s "${COLLECTOR_LOG}" ]; then
+    cp ${COLLECTOR_LOG} logs/${TEST}.collector.log
 fi
 
 cleanup_tmp
