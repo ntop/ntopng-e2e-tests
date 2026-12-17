@@ -320,6 +320,11 @@ run_tests() {
     # Check Internet connectivity
     check_connectivity
 
+    # The results of the tests with 'collector: nprobe' depend on its version
+    if command -v nprobe &> /dev/null; then
+        echo "[i] $(nprobe --version 2>&1 | grep -m1 'nProbe v')"
+    fi
+
     # Use binary package if -p is set
     if [ "${RUN_FROM_PACKAGES}" = true ]; then
         NTOPNG_ROOT="."

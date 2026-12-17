@@ -25,6 +25,10 @@ KEEP_RUNNING="${KEEP_RUNNING:-0}"
 
 DEFAULT_PCAP="test_01.pcap"
 
+# Tests with 'collector: nprobe': seconds nProbe has to read the pcap file (it
+# keeps running when it cannot, e.g. a file name taken as an interface)
+NPROBE_TIMEOUT=120
+
 NOTIFICATIONS_ON="${NOTIFICATIONS_ON:-false}"
 if [ -d ${HOME}/packager ]; then
     source ${HOME}/packager/utils/alerts.sh
@@ -36,8 +40,8 @@ fi
 #
 # Slot 0 keeps the historical single-instance layout, so that the default
 # (sequential) run is behaviourally identical to the previous script.
-# Slots >= 1 get an isolated HTTP port, Redis DB, data dir, pid file and
-# ClickHouse DB, so that several workers can run in parallel without clashing.
+# Slots >= 1 get an isolated HTTP port, Redis DB, data dir, pid file, ZMQ port
+# and ClickHouse DB, so that several workers can run in parallel without clashing.
 #
 # Params:
 # $1 - slot number (0 = sequential, >= 1 = parallel worker)
@@ -55,6 +59,7 @@ ntopng_slot_setup() {
         NTOPNG_TEST_DB="ntopngtests"
         NTOPNG_TEST_INSTANCE="ntopng_test"
         NTOPNG_TEST_PID="./ntopng.pid"
+        NTOPNG_TEST_ZMQ_PORT="5556"
         NTOPNG_TEST_PARALLEL=0
     else
         NTOPNG_TEST_DATADIR="${TESTS_PATH}/data/slot-${slot}"
@@ -63,6 +68,7 @@ ntopng_slot_setup() {
         NTOPNG_TEST_DB="ntopngtests_${slot}"
         NTOPNG_TEST_INSTANCE="ntopng_test_${slot}"
         NTOPNG_TEST_PID="./ntopng.slot-${slot}.pid"
+        NTOPNG_TEST_ZMQ_PORT="$((5556 + slot))"
         NTOPNG_TEST_PARALLEL=1
     fi
 
@@ -151,6 +157,9 @@ ntopng_cleanup() {
         killall -9 ntopng > /dev/null 2>&1 || true
     fi
 
+    # The nProbe of this slot only (tests with 'collector: nprobe')
+    nprobe_cleanup
+
     # Cleanup old test stuff
     redis-cli -n "${NTOPNG_TEST_REDIS}" "flushdb" > /dev/null 2>&1
     rm -rf "${NTOPNG_TEST_DATADIR}"
@@ -211,6 +220,37 @@ host:"sentinel.com"@Sentinel=1025
 EOF
 }
 
+nprobe_cleanup() {
+    pkill -9 -f "zmq://127\.0\.0\.1:${NTOPNG_TEST_ZMQ_PORT}( |$)" > /dev/null 2>&1 || true
+}
+
+#
+# Feed ntopng with the flows of a pcap file read by nProbe (run in background
+# by ntopng_run). nProbe is started when ntopng polls its ZMQ socket, after the
+# pre script and the checks reload: the messages sent before are dropped, as
+# ntopng has not subscribed to them yet. ntopng ends the collection when nProbe
+# sends 'done' at the end of the pcap file, or with an error when no message
+# arrives for a while (e.g. nProbe failed, or was stopped after NPROBE_TIMEOUT).
+# Params:
+# $1 - Pcap file
+# $2 - ntopng output file
+# $3 - nProbe extra options file
+# $4 - nProbe output file
+#
+nprobe_run() {
+    while ! grep -q "Collecting flows on" "${2}" 2> /dev/null; do
+        sleep 1
+    done
+
+    timeout -k 10 "${NPROBE_TIMEOUT}" nprobe -i "${1}" -n none -T "@NTOPNG@" \
+        --ntopng "zmq://127.0.0.1:${NTOPNG_TEST_ZMQ_PORT}" --zmq-probe-mode \
+        --dont-drop-privileges $(cat "${3}") >> "${4}" 2>&1
+
+    if [ "$?" -eq "124" ]; then
+        echo "ERROR: nProbe still running after ${NPROBE_TIMEOUT} seconds: stopped" >> "${4}"
+    fi
+}
+
 #
 # Run ntopng
 # Params:
@@ -223,14 +263,26 @@ EOF
 # $7 - Local networks
 # $8 - Extra options file
 # $9 - Enable ClickHouse flow dump (true|false)
+# $10 - Collector reading the pcap file (nprobe, empty when ntopng reads it)
+# $11 - Collector extra options file
+# $12 - Collector output file
 #
 ntopng_run() {
+    local INPUT NPROBE_JOB
+
     if [ ! -z "${1}" ]; then
         # TODO handle folder with multiple PCAPs
-        echo "-i=${TESTS_PATH}/pcap/${PCAP}" >> ${NTOPNG_TEST_CONF}
+        INPUT="${TESTS_PATH}/pcap/${PCAP}"
     else
         # Default PCAP
-        echo "-i=${TESTS_PATH}/pcap/${DEFAULT_PCAP}" >> ${NTOPNG_TEST_CONF}
+        INPUT="${TESTS_PATH}/pcap/${DEFAULT_PCAP}"
+    fi
+
+    if [ "${10}" = "nprobe" ]; then
+        # nProbe reads the pcap file, ntopng collects its flows
+        echo "-i=tcp://127.0.0.1:${NTOPNG_TEST_ZMQ_PORT}c" >> ${NTOPNG_TEST_CONF}
+    else
+        echo "-i=${INPUT}" >> ${NTOPNG_TEST_CONF}
     fi
 
     if [ ! -z "${2}" ]; then
@@ -279,14 +331,31 @@ ntopng_run() {
     cd ${NTOPNG_ROOT};
 
     touch ${6}
+    if [ "${10}" = "nprobe" ]; then
+        nprobe_run "${INPUT}" "${6}" "${11}" "${12}" &
+        NPROBE_JOB=$!
+    fi
+
     if [ "${DEBUG_LEVEL}" -gt "0" ]; then
 
         echo "[D] Configuration:"
         cat ${NTOPNG_TEST_CONF}
 
-        ${NTOPNG_BIN} ${NTOPNG_TEST_CONF}
+        if [ "${10}" = "nprobe" ] && [ "${DEBUG_LEVEL}" -eq "1" ]; then
+            # nprobe_run reads the ntopng output (with gdb, -D=2, start nProbe by hand)
+            ${NTOPNG_BIN} ${NTOPNG_TEST_CONF} 2>&1 | tee ${6}
+        else
+            ${NTOPNG_BIN} ${NTOPNG_TEST_CONF}
+        fi
     else
         ${NTOPNG_BIN} ${NTOPNG_TEST_CONF} > ${6} 2>&1
+    fi
+
+    if [ "${10}" = "nprobe" ]; then
+        # Done already, unless ntopng failed before the end of the collection
+        kill ${NPROBE_JOB} > /dev/null 2>&1
+        wait ${NPROBE_JOB} 2> /dev/null
+        nprobe_cleanup
     fi
 
     cd ${TESTS_PATH}

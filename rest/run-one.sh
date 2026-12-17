@@ -60,9 +60,12 @@ IGNORE=${TMP_FILE}.ignore
 EXTRA_OPTIONS=${TMP_FILE}.opt
 FORMATTED_OLD_OUT=${TMP_FILE}.new
 FORMATTED_NEW_OUT=${TMP_FILE}.old
+COLLECTOR_OPTIONS=${TMP_FILE}.collector_opt
+COLLECTOR_LOG=${TMP_FILE}.collector
+COLLECTOR_ERRORS=${TMP_FILE}.collector_err
 
 cleanup_tmp() {
-    /bin/rm -f ${TMP_FILE} ${SCRIPT_OUT} ${NTOPNG_LOG} ${NTOPNG_FILTERED_LOG} ${OUT_DIFF} ${OUT_JSON} ${OUT_CSV} ${PRE_TEST} "${RUNTIME_TEST}" ${POST_TEST} ${IGNORE} ${EXTRA_OPTIONS} ${FORMATTED_OLD_OUT} ${FORMATTED_NEW_OUT}
+    /bin/rm -f ${TMP_FILE} ${SCRIPT_OUT} ${NTOPNG_LOG} ${NTOPNG_FILTERED_LOG} ${OUT_DIFF} ${OUT_JSON} ${OUT_CSV} ${PRE_TEST} "${RUNTIME_TEST}" ${POST_TEST} ${IGNORE} ${EXTRA_OPTIONS} ${FORMATTED_OLD_OUT} ${FORMATTED_NEW_OUT} ${COLLECTOR_OPTIONS} ${COLLECTOR_LOG} ${COLLECTOR_ERRORS}
 }
 
 # Parsing YAML
@@ -71,11 +74,13 @@ LOCALNET=`cat tests/${TEST}.yaml | shyaml -q get-value localnet`
 FORMAT=`cat tests/${TEST}.yaml | shyaml -q get-value format`
 REQUIRES=`cat tests/${TEST}.yaml | shyaml -q get-value requires`
 CLICKHOUSE=`cat tests/${TEST}.yaml | shyaml -q get-value clickhouse`
+COLLECTOR=`cat tests/${TEST}.yaml | shyaml -q get-value collector`
 cat tests/${TEST}.yaml | shyaml -q get-value pre > ${PRE_TEST}
 cat tests/${TEST}.yaml | shyaml -q get-value runtime > ${RUNTIME_TEST}
 cat tests/${TEST}.yaml | shyaml -q get-value post > ${POST_TEST}
 cat tests/${TEST}.yaml | shyaml -q get-values ignore > ${IGNORE}
 cat tests/${TEST}.yaml | shyaml -q get-values options > ${EXTRA_OPTIONS}
+cat tests/${TEST}.yaml | shyaml -q get-values collector_options > ${COLLECTOR_OPTIONS}
 
 # Lines appended to the custom protocols file (-p) before ntopng starts
 shyaml -q get-value protos < tests/${TEST}.yaml >> "${NTOPNG_TEST_CUSTOM_PROTOS}"
@@ -110,6 +115,12 @@ else
     CLICKHOUSE=false
 fi
 
+if [ "${COLLECTOR}" = "nprobe" ] && ! command -v nprobe &> /dev/null; then
+    echo "[i] This test requires nProbe (skip)"
+    cleanup_tmp
+    exit 2
+fi
+
 # The pre/runtime/post snippets talk to ntopng on the hard-coded port 3333.
 # A parallel worker runs on its own port, so rewrite the endpoint accordingly.
 if [ "${NTOPNG_TEST_HTTP_PORT}" != "3333" ]; then
@@ -118,7 +129,7 @@ if [ "${NTOPNG_TEST_HTTP_PORT}" != "3333" ]; then
 fi
 
 # Run the test
-ntopng_run "${PCAP}" "${PRE_TEST}" "${RUNTIME_TEST}" "${POST_TEST}" "${SCRIPT_OUT}" "${NTOPNG_LOG}" "${LOCALNET}" "${EXTRA_OPTIONS}" "${CLICKHOUSE}"
+ntopng_run "${PCAP}" "${PRE_TEST}" "${RUNTIME_TEST}" "${POST_TEST}" "${SCRIPT_OUT}" "${NTOPNG_LOG}" "${LOCALNET}" "${EXTRA_OPTIONS}" "${CLICKHOUSE}" "${COLLECTOR}" "${COLLECTOR_OPTIONS}" "${COLLECTOR_LOG}"
 
 # Filter/process ntopng output
 filter_ntopng_log "${NTOPNG_LOG}" "${NTOPNG_FILTERED_LOG}"
@@ -129,6 +140,14 @@ if [ -s "${NTOPNG_FILTERED_LOG}" ]; then
     cp ${NTOPNG_LOG} logs/${TEST}.log
 
     send_error "ntopng Error" "ntopng generated errors or warnings running '${TEST}'" "${NTOPNG_FILTERED_LOG}"
+    RC=1
+
+elif grep "ERROR" "${COLLECTOR_LOG}" > "${COLLECTOR_ERRORS}" 2> /dev/null; then
+    # Collector errors (its warnings are expected, e.g. the default ZMQ key)
+
+    cp ${COLLECTOR_LOG} logs/${TEST}.collector.log
+
+    send_error "Collector Error" "The collector generated errors running '${TEST}'" "${COLLECTOR_ERRORS}"
     RC=1
 
 elif [ ! -s "${SCRIPT_OUT}" ]; then
