@@ -394,6 +394,8 @@ the below sections:
 - prefs: a list of preferences set before ntopng starts, each one as "<name> <value>" (written to Redis as ntopng.prefs.<name>, e.g. "enable_flow_swap_heuristic 0"): for the preferences read at startup, that a pre script would change too late
 - protos: lines appended to the custom protocols file (-p, the nDPI protos.txt) before ntopng starts. The file is `protos.txt` in the ntopng data folder (`working_dir` of `get/ntopng/directories.lua`) and already holds a few host rules (see `ntopng_init_conf` in rest/common.sh)
 - login: true to run ntopng with the user login enabled (by default the tests run with --disable-login=1, so every request is handled as the administrator's and credentials are never checked). The 'admin' password is then the one in $NTOPNG_TEST_ADMIN_PASSWORD (see rest/common.sh)
+- collector: nprobe to test the ZMQ collection: nProbe (it must be installed, otherwise the test is skipped) reads the input pcap and exports its flows to ntopng, which collects them on a ZMQ interface (ifid 0, as for a pcap). nProbe is started when ntopng polls the ZMQ socket, after the pre script, and ntopng ends the collection when nProbe sends 'done' at the end of the pcap (an nProbe that does not send it makes ntopng wait 60 seconds and fail the test). nProbe errors make the test fail (its log is copied under logs/). The results depend on the nProbe version (printed by run.sh). With -D=2 (gdb) nProbe must be started by hand
+- collector_options: a list of extra nProbe options (e.g. --zmq-format j)
 
 Example:
 
