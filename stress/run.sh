@@ -15,9 +15,10 @@
 # in parallel) and the GUI smoke check (live mode) run in a loop and the RSS
 # of ntopng is sampled. Then ntopng is stopped with SIGTERM.
 #
-# Fails on: a sanitizer report (AddressSanitizer, LeakSanitizer, UBSan), a
-# crash, a shutdown not completed within STRESS_SHUTDOWN_TIMEOUT, a FAIL of
-# the smoke checks, an RSS growth over STRESS_RSS_GROWTH % after the warm-up.
+# Fails on: a sanitizer report (AddressSanitizer, LeakSanitizer, UBSan,
+# ThreadSanitizer), a crash, a shutdown not completed within
+# STRESS_SHUTDOWN_TIMEOUT, a FAIL of the smoke checks, an RSS growth over
+# STRESS_RSS_GROWTH % after the warm-up.
 #
 # Requirements: nProbe and sendPcap (nProbe/utils), a NetFlow pcap, Redis,
 # jq, 'npm install' in ../gui (GUI check).

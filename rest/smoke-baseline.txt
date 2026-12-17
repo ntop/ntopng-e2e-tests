@@ -266,6 +266,10 @@ anon denied /lua/pro/rest/v2/get/db/charts/score_histogram_bar_l7_proto.lua
 user denied /lua/pro/rest/v2/get/db/charts/score_histogram_bar_l7_proto.lua
 anon denied /lua/pro/rest/v2/get/db/charts/score_src_addr_pie.lua
 user denied /lua/pro/rest/v2/get/db/charts/score_src_addr_pie.lua
+anon denied /lua/pro/rest/v2/get/db/charts/top_asn_categories.lua
+user denied /lua/pro/rest/v2/get/db/charts/top_asn_categories.lua
+anon denied /lua/pro/rest/v2/get/db/charts/top_category_asn.lua
+user denied /lua/pro/rest/v2/get/db/charts/top_category_asn.lua
 anon denied /lua/pro/rest/v2/get/db/charts/top_cli_per_proto.lua
 user denied /lua/pro/rest/v2/get/db/charts/top_cli_per_proto.lua
 anon denied /lua/pro/rest/v2/get/db/charts/top_interface_roles.lua
@@ -834,6 +838,8 @@ anon denied /lua/pro/rest/v2/set/traffic_model/anomaly_settings.lua
 user denied /lua/pro/rest/v2/set/traffic_model/anomaly_settings.lua
 anon denied /lua/pro/rest/v2/set/traffic_model/exception.lua
 user denied /lua/pro/rest/v2/set/traffic_model/exception.lua
+anon denied /lua/pro/rest/v2/set/traffic_model/ignore_issue.lua
+user denied /lua/pro/rest/v2/set/traffic_model/ignore_issue.lua
 anon denied /lua/pro/rest/v2/set/traffic_model/recompute.lua
 user denied /lua/pro/rest/v2/set/traffic_model/recompute.lua
 anon denied /lua/pro/rest/v2/set/traffic_model/send_daily_report.lua
@@ -881,7 +887,7 @@ user denied /lua/rest/v2/add/tag/tag.lua
 anon denied /lua/rest/v2/bind/host/pool/member.lua
 user denied /lua/rest/v2/bind/host/pool/member.lua
 anon denied /lua/rest/v2/blacklist/reload.lua
-user allowed /lua/rest/v2/blacklist/reload.lua
+user denied /lua/rest/v2/blacklist/reload.lua
 anon denied /lua/rest/v2/connect/test.lua
 user allowed /lua/rest/v2/connect/test.lua
 anon denied /lua/rest/v2/create/ntopng/api_token.lua
@@ -1390,6 +1396,10 @@ anon denied /lua/rest/v2/get/ntopng/license.lua
 user denied /lua/rest/v2/get/ntopng/license.lua
 anon denied /lua/rest/v2/get/ntopng/limits.lua
 user denied /lua/rest/v2/get/ntopng/limits.lua
+anon denied /lua/rest/v2/get/ntopng/list_llm_models.lua
+user denied /lua/rest/v2/get/ntopng/list_llm_models.lua
+anon denied /lua/rest/v2/get/ntopng/mcp_tools.lua
+user denied /lua/rest/v2/get/ntopng/mcp_tools.lua
 anon denied /lua/rest/v2/get/ntopng/menu.lua
 user allowed /lua/rest/v2/get/ntopng/menu.lua
 anon denied /lua/rest/v2/get/ntopng/prefs_schema.lua

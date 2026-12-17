@@ -19,6 +19,10 @@ NTOPNG_BIN="${NTOPNG_BIN:-./ntopng}"
 # scripts are run by ntopng and read it from the environment)
 export NTOPNG_TEST_ADMIN_PASSWORD="E2e_Admin_pw_1"
 
+# ThreadSanitizer (ntopng built with --with-thread-sanitizer): the races of the
+# libraries that are not instrumented are suppressed in tsan.supp
+export TSAN_OPTIONS="${TSAN_OPTIONS:-suppressions=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/tsan.supp second_deadlock_stack=1}"
+
 RUN_FROM_PACKAGES="${RUN_FROM_PACKAGES:-false}"
 DEBUG_LEVEL="${DEBUG_LEVEL:-0}"
 KEEP_RUNNING="${KEEP_RUNNING:-0}"
@@ -407,11 +411,14 @@ filter_ntopng_log() {
 # Sanitizer reports in an ntopng log, one FAIL line each with its count, for the
 # reports of the tests that check the log while ntopng runs: LeakSanitizer
 # reports at exit, after the checks (ntopng built with --with-leak-sanitizer)
+# ThreadSanitizer reports are 'WARNING: ThreadSanitizer: <kind> (pid=N)'; the
+# pid is dropped to count the same kind once
 # Params:
 # $1 - ntopng log
 #
 sanitizer_fails() {
-    grep -E "ERROR: (AddressSanitizer|LeakSanitizer)|: runtime error:" "${1}" 2> /dev/null | sed 's/^==[0-9]*==//' |
+    grep -E "ERROR: (AddressSanitizer|LeakSanitizer)|WARNING: ThreadSanitizer:|: runtime error:" "${1}" 2> /dev/null |
+        sed -E 's/^==[0-9]*==//; s/ \(pid=[0-9]+\)//' |
         sort | uniq -c | sed -E "s#^ *([0-9]+) (.*)#FAIL  sanitizer (\1 times): \2, full report in ${1}#"
 }
 

@@ -1,0 +1,3 @@
+# ThreadSanitizer suppressions for ntopng (TSAN_OPTIONS=suppressions=..., set
+# in common.sh). Only code that is not ntopng: the races of ntopng are bugs.
+# Format: https://github.com/google/sanitizers/wiki/ThreadSanitizerSuppressions
