@@ -1,3 +1,26 @@
 {"host":"192.168.110.131","ot_server_tag":false,"score_as_client":10,"score_as_server":0}
 {"host":"192.168.110.138","ot_server_tag":true,"score_as_client":0,"score_as_server":90}
+{"host":"10.119.105.26","ot_server_tag":false,"score_as_client":10,"score_as_server":0}
+{"host":"10.175.211.1","ot_server_tag":true,"score_as_client":0,"score_as_server":0}
+{"host":"10.175.211.3","ot_server_tag":false,"score_as_client":0,"score_as_server":90}
+{"host":"172.27.248.109","ot_server_tag":false,"score_as_client":60,"score_as_server":0}
+{"host":"172.27.248.79","ot_server_tag":false,"score_as_client":0,"score_as_server":540}
+{"host":"10.0.0.8","ot_server_tag":false,"score_as_client":60,"score_as_server":0}
+{"host":"10.0.0.9","ot_server_tag":false,"score_as_client":20,"score_as_server":0}
+{"host":"10.0.0.3","ot_server_tag":false,"score_as_client":0,"score_as_server":720}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"10.0.0.8","cli_port":"1086","cli_role":null,"description":"Unexpected (rogue) OT server: 10.0.0.3","score":100,"srv_ip":"10.0.0.3","srv_port":"20000","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"10.0.0.8","cli_port":"1159","cli_role":null,"description":"Unexpected (rogue) OT server: 10.0.0.3","score":100,"srv_ip":"10.0.0.3","srv_port":"20000","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"10.0.0.8","cli_port":"1184","cli_role":null,"description":"Unexpected (rogue) OT server: 10.0.0.3","score":100,"srv_ip":"10.0.0.3","srv_port":"20000","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"10.0.0.8","cli_port":"2789","cli_role":null,"description":"Unexpected (rogue) OT server: 10.0.0.3","score":100,"srv_ip":"10.0.0.3","srv_port":"20000","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"10.0.0.8","cli_port":"2803","cli_role":null,"description":"Unexpected (rogue) OT server: 10.0.0.3","score":100,"srv_ip":"10.0.0.3","srv_port":"20000","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"10.0.0.8","cli_port":"2828","cli_role":null,"description":"Unexpected (rogue) OT server: 10.0.0.3","score":100,"srv_ip":"10.0.0.3","srv_port":"20000","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"10.0.0.9","cli_port":"1080","cli_role":null,"description":"Unexpected (rogue) OT server: 10.0.0.3","score":100,"srv_ip":"10.0.0.3","srv_port":"20000","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"10.0.0.9","cli_port":"1084","cli_role":null,"description":"Unexpected (rogue) OT server: 10.0.0.3","score":100,"srv_ip":"10.0.0.3","srv_port":"20000","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"10.119.105.26","cli_port":"54769","cli_role":null,"description":"Unexpected (rogue) OT server: 10.175.211.3","score":100,"srv_ip":"10.175.211.3","srv_port":"2404","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"172.27.248.109","cli_port":"1568","cli_role":null,"description":"Unexpected (rogue) OT server: 172.27.248.79","score":100,"srv_ip":"172.27.248.79","srv_port":"2404","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"172.27.248.109","cli_port":"1570","cli_role":null,"description":"Unexpected (rogue) OT server: 172.27.248.79","score":100,"srv_ip":"172.27.248.79","srv_port":"2404","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"172.27.248.109","cli_port":"1571","cli_role":null,"description":"Unexpected (rogue) OT server: 172.27.248.79","score":100,"srv_ip":"172.27.248.79","srv_port":"2404","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"172.27.248.109","cli_port":"1572","cli_role":null,"description":"Unexpected (rogue) OT server: 172.27.248.79","score":100,"srv_ip":"172.27.248.79","srv_port":"2404","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"172.27.248.109","cli_port":"1577","cli_role":null,"description":"Unexpected (rogue) OT server: 172.27.248.79","score":100,"srv_ip":"172.27.248.79","srv_port":"2404","srv_role":"attacker","vlan":0}
+{"alert":"Unexpected (Rogue) OT Server","cli_ip":"172.27.248.109","cli_port":"1578","cli_role":null,"description":"Unexpected (rogue) OT server: 172.27.248.79","score":100,"srv_ip":"172.27.248.79","srv_port":"2404","srv_role":"attacker","vlan":0}
 {"alert":"Unexpected (Rogue) OT Server","cli_ip":"192.168.110.131","cli_port":"2074","cli_role":null,"description":"Unexpected (rogue) OT server: 192.168.110.138","score":100,"srv_ip":"192.168.110.138","srv_port":"502","srv_role":"attacker","vlan":0}

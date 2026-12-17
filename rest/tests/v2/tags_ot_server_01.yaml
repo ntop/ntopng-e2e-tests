@@ -9,10 +9,22 @@ requires: pro
 # (192.168.110.131). The Modbus, S7Comm and Profinet servers all get this tag.
 #
 # modbus.pcap (from the nDPI tests): one Modbus/TCP flow, 102 packets
+#
+# The Unexpected (Rogue) OT Server check (unexpected_ot) is enabled too: with
+# no OT server configured it never fires, no alert expected (the other cases
+# are in alert_unexpected_ot_server_01).
+
+ignore:
+  - duration
+  - title
+  - epoch_end
+  - num_records_processed
+  - query_duration_msec
 
 pre: |
   # Disable everything not related to this test
   curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "action": "disable"}' http://localhost:3333/lua/toggle_all_checks.lua -o /dev/null
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "check_subdir": "flow", "script_key": "unexpected_ot"}' http://localhost:3333/lua/rest/v2/enable/check.lua -o /dev/null
 
 runtime: |
   # Whether the host has the OT Server tag (bit 10 of the bitmap of its tags)
@@ -31,3 +43,7 @@ runtime: |
 
   # The built-in tag (and none for the retired S7Comm and Profinet servers)
   curl -s -u admin:admin "http://localhost:3333/lua/rest/v2/get/tag/tags_list.lua" | jq -c '[.rsp[] | select(.id >= 10 and .id <= 12) | {id, name}]'
+
+post: |
+  # The alerts of the Unexpected (Rogue) OT Server check: none (empty list)
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "status": "any", "length": 100}' http://localhost:3333/lua/rest/v2/get/flow/alert/list.lua | jq -c '[.rsp.records[] | {cli_ip: .cli_ip.value, srv_ip: .srv_ip.value, alert: .alert_name}]'
