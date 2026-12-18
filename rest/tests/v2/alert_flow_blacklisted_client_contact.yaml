@@ -1,0 +1,24 @@
+# Remote client 45.155.205.233 (blacklisted: added to the Emerging Threats
+# list, so its flows are also categorized as Malware) sends DNS queries to two
+# local hosts (pcap generated with a script):
+# - 192.168.1.10 does not reply: no alert, the local host is not involved
+# - 192.168.1.11 replies: alert
+input: flow_remote_to_local_blacklisted_dns.pcap
+
+localnet: 192.168.1.0/24
+
+ignore:
+
+pre: |
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "action": "disable"}' http://localhost:3333/lua/toggle_all_checks.lua
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "check_subdir": "flow", "script_key": "blacklisted_client_contact"}' http://localhost:3333/lua/rest/v2/enable/check.lua
+  # Replace the downloaded Emerging Threats list with one holding the remote client
+  WORKING_DIR=$(curl -s -u admin:admin http://localhost:3333/lua/rest/v2/get/ntopng/directories.lua | jq -r '.rsp.working_dir')
+  mkdir -p "${WORKING_DIR}/category_lists"
+  printf '45.155.205.233\n' > "${WORKING_DIR}/category_lists/Emerging Threats.txt"
+  # Reload the lists, marking them as just updated so that they are not downloaded again
+  curl -s -u admin:admin http://localhost:3333/lua/rest/v2/blacklist/reload.lua > /dev/null
+  for i in $(seq 1 30); do [ -z "$(redis-cli -n $NTOPNG_TEST_REDIS get ntopng.cache.reload_lists_utils)" ] && break; sleep 1; done
+
+post: |
+  curl -s -u admin:admin -H "Content-Type: application/json" -d '{"ifid": 0, "status": "any"}' http://localhost:3333/lua/rest/v2/get/flow/alert/list.lua | jq -c '.rsp.records[] | {alert_id: .alert_id.value, alert_name, cli_ip: .cli_ip.value, srv_ip: .srv_ip.value}'
