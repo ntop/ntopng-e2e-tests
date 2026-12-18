@@ -18,6 +18,8 @@ anon denied /lua/pro/rest/v2/add/interface/db_flows.lua
 user denied /lua/pro/rest/v2/add/interface/db_flows.lua
 anon denied /lua/pro/rest/v2/add/interface/sub_interface.lua
 user denied /lua/pro/rest/v2/add/interface/sub_interface.lua
+anon denied /lua/pro/rest/v2/add/interface/traffic_rules/preset.lua
+user denied /lua/pro/rest/v2/add/interface/traffic_rules/preset.lua
 anon denied /lua/pro/rest/v2/add/interface/traffic_rules/rule.lua
 user denied /lua/pro/rest/v2/add/interface/traffic_rules/rule.lua
 anon denied /lua/pro/rest/v2/add/nedge/forwarder.lua
@@ -474,6 +476,8 @@ anon denied /lua/pro/rest/v2/get/interface/traffic_rules/data.lua
 user denied /lua/pro/rest/v2/get/interface/traffic_rules/data.lua
 anon denied /lua/pro/rest/v2/get/interface/traffic_rules/metrics.lua
 user allowed /lua/pro/rest/v2/get/interface/traffic_rules/metrics.lua
+anon denied /lua/pro/rest/v2/get/interface/traffic_rules/preset.lua
+user denied /lua/pro/rest/v2/get/interface/traffic_rules/preset.lua
 anon denied /lua/pro/rest/v2/get/interface/traffic_rules/targets.lua
 user denied /lua/pro/rest/v2/get/interface/traffic_rules/targets.lua
 anon denied /lua/pro/rest/v2/get/interface/zmq_key.lua
