@@ -268,8 +268,6 @@ anon denied /lua/pro/rest/v2/get/db/charts/score_histogram_bar_l7_proto.lua
 user denied /lua/pro/rest/v2/get/db/charts/score_histogram_bar_l7_proto.lua
 anon denied /lua/pro/rest/v2/get/db/charts/score_src_addr_pie.lua
 user denied /lua/pro/rest/v2/get/db/charts/score_src_addr_pie.lua
-anon denied /lua/pro/rest/v2/get/db/charts/top_asn_categories.lua
-user denied /lua/pro/rest/v2/get/db/charts/top_asn_categories.lua
 anon denied /lua/pro/rest/v2/get/db/charts/top_category_asn.lua
 user denied /lua/pro/rest/v2/get/db/charts/top_category_asn.lua
 anon denied /lua/pro/rest/v2/get/db/charts/top_cli_per_proto.lua
@@ -425,7 +423,7 @@ user denied /lua/pro/rest/v2/get/host/scan_port_list.lua
 anon denied /lua/pro/rest/v2/get/host/server_ports.lua
 user allowed /lua/pro/rest/v2/get/host/server_ports.lua
 anon denied /lua/pro/rest/v2/get/host/top/local/sites.lua
-user allowed /lua/pro/rest/v2/get/host/top/local/sites.lua
+user denied /lua/pro/rest/v2/get/host/top/local/sites.lua
 anon denied /lua/pro/rest/v2/get/host/top/network_hosts_score.lua
 user allowed /lua/pro/rest/v2/get/host/top/network_hosts_score.lua
 anon denied /lua/pro/rest/v2/get/host/top/ts_stats.lua
@@ -469,7 +467,7 @@ user allowed /lua/pro/rest/v2/get/interface/top/remote/talkers.lua
 anon denied /lua/pro/rest/v2/get/interface/top/score.lua
 user allowed /lua/pro/rest/v2/get/interface/top/score.lua
 anon denied /lua/pro/rest/v2/get/interface/top/sites.lua
-user allowed /lua/pro/rest/v2/get/interface/top/sites.lua
+user denied /lua/pro/rest/v2/get/interface/top/sites.lua
 anon denied /lua/pro/rest/v2/get/interface/top/ts_stats.lua
 user allowed /lua/pro/rest/v2/get/interface/top/ts_stats.lua
 anon denied /lua/pro/rest/v2/get/interface/traffic_rules/data.lua
@@ -518,12 +516,18 @@ anon denied /lua/pro/rest/v2/get/llm/concise_mode.lua
 user allowed /lua/pro/rest/v2/get/llm/concise_mode.lua
 anon denied /lua/pro/rest/v2/get/llm/custom_providers.lua
 user denied /lua/pro/rest/v2/get/llm/custom_providers.lua
+anon denied /lua/pro/rest/v2/get/llm/investigation_runs.lua
+user denied /lua/pro/rest/v2/get/llm/investigation_runs.lua
+anon denied /lua/pro/rest/v2/get/llm/investigations.lua
+user denied /lua/pro/rest/v2/get/llm/investigations.lua
 anon denied /lua/pro/rest/v2/get/llm/mcp_servers.lua
 user denied /lua/pro/rest/v2/get/llm/mcp_servers.lua
 anon denied /lua/pro/rest/v2/get/llm/model_prices.lua
 user denied /lua/pro/rest/v2/get/llm/model_prices.lua
 anon denied /lua/pro/rest/v2/get/llm/providers.lua
 user allowed /lua/pro/rest/v2/get/llm/providers.lua
+anon denied /lua/pro/rest/v2/get/llm/skills.lua
+user denied /lua/pro/rest/v2/get/llm/skills.lua
 anon denied /lua/pro/rest/v2/get/llm/token_usage.lua
 user denied /lua/pro/rest/v2/get/llm/token_usage.lua
 anon denied /lua/pro/rest/v2/get/llm/tools.lua
@@ -796,6 +800,10 @@ anon denied /lua/pro/rest/v2/post/llm/delete_mcp_server.lua
 user denied /lua/pro/rest/v2/post/llm/delete_mcp_server.lua
 anon denied /lua/pro/rest/v2/post/llm/delete_model_price.lua
 user denied /lua/pro/rest/v2/post/llm/delete_model_price.lua
+anon denied /lua/pro/rest/v2/post/llm/delete_skill.lua
+user denied /lua/pro/rest/v2/post/llm/delete_skill.lua
+anon denied /lua/pro/rest/v2/post/llm/investigation.lua
+user denied /lua/pro/rest/v2/post/llm/investigation.lua
 anon denied /lua/pro/rest/v2/post/llm/pin_chat.lua
 user denied /lua/pro/rest/v2/post/llm/pin_chat.lua
 anon denied /lua/pro/rest/v2/post/llm/rename_chat.lua
@@ -810,6 +818,8 @@ anon denied /lua/pro/rest/v2/post/llm/upsert_mcp_server.lua
 user denied /lua/pro/rest/v2/post/llm/upsert_mcp_server.lua
 anon denied /lua/pro/rest/v2/post/llm/upsert_model_price.lua
 user denied /lua/pro/rest/v2/post/llm/upsert_model_price.lua
+anon denied /lua/pro/rest/v2/post/llm/upsert_skill.lua
+user denied /lua/pro/rest/v2/post/llm/upsert_skill.lua
 anon denied /lua/pro/rest/v2/set/assets/wazuh_info.lua
 user denied /lua/pro/rest/v2/set/assets/wazuh_info.lua
 anon denied /lua/pro/rest/v2/set/dashboard/dashboard.lua
@@ -1491,7 +1501,7 @@ user allowed /lua/rest/v2/get/system/health/interfaces.lua
 anon denied /lua/rest/v2/get/system/health/interfaces_list.lua
 user allowed /lua/rest/v2/get/system/health/interfaces_list.lua
 anon denied /lua/rest/v2/get/system/health/log.lua
-user allowed /lua/rest/v2/get/system/health/log.lua
+user denied /lua/rest/v2/get/system/health/log.lua
 anon denied /lua/rest/v2/get/system/health/redis.lua
 user allowed /lua/rest/v2/get/system/health/redis.lua
 anon denied /lua/rest/v2/get/system/health/stats.lua
