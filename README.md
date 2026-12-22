@@ -319,7 +319,7 @@ Tests with the Sanitizers
 =========================
 
 Not run by `./run.sh`: they need an ntopng built with the sanitizers
-(AddressSanitizer, LeakSanitizer, UBSan) and take longer.
+(AddressSanitizer, LeakSanitizer, UBSan, or ThreadSanitizer) and take longer.
 
 Build: a copy of the sources next to `ntopng` (the build looks for `../nDPI`,
 `../PF_RING`, `../license`), without `.git` (do not run `autogen.sh` in a git
@@ -341,6 +341,19 @@ notification has the report, with file and line. The REST and GUI smoke tests
 also check the log after ntopng exits (the leaks are reported at exit). The
 source checks need `node_modules` in `pro` and `gui` of the copy (e.g. links to
 the ones of the tree).
+
+ThreadSanitizer (data races): a separate copy, as it cannot be combined with
+the other sanitizers, built with `./configure --with-thread-sanitizer && make`
+(clang, with the TSan runtime: `apt install clang libclang-rt-18-dev`). No
+environment to set: `rest/common.sh` exports `TSAN_OPTIONS` with the
+suppressions of `rest/tsan.supp`, that only suppresses code that is not ntopng
+(the races of ntopng are bugs to fix). Run the REST smoke test,
+`./smoke.sh` from `tests/e2e/rest` of the copy (about 10 minutes, RSS peak about
+1 GB): every report is a `FAIL  sanitizer (N times): WARNING: ThreadSanitizer:
+...` line of `logs/smoke-report.txt`, with the ntopng log that has the stacks.
+The whole suite works too, but each ntopng is 5-15 times slower: keep `-j` low.
+If ntopng aborts at start with `FATAL: ThreadSanitizer: unexpected memory
+mapping`, lower the ASLR bits of the kernel: `sudo sysctl vm.mmap_rnd_bits=28`.
 
 Stress test with live traffic: `stress/run.sh` starts the ntopng of the tree
 (slot 12, port 3312) with one ZMQ collector interface, fed by nProbe with a
