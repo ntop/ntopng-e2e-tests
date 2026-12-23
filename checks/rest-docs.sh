@@ -35,7 +35,8 @@ FAILS=""
 fail() { FAILS+="FAIL  ${1}"$'\n'"      ${2}"$'\n'; }
 
 DOCUMENTED=$(jq -r '.paths | keys[]' "${SPEC}")
-DOCUMENTED_GET=$(jq -r '.paths | to_entries[] | select(.value | has("get")) | .key' "${SPEC}")
+# Paths documented only as GET (a GET with no params next to a documented POST, e.g. a status, is fine)
+DOCUMENTED_GET=$(jq -r '.paths | to_entries[] | select((.value | has("get")) and (.value | has("post") | not)) | .key' "${SPEC}")
 while read -r path; do
     file=$(source_file "${path}")
     if [ ! -f "${file}" ]; then
