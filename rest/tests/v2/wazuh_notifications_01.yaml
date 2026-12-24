@@ -1,0 +1,102 @@
+# Wazuh notifications by mail (ntopng #11472): the (agent IP, mail) entries, imported from a CSV or
+# changed one by one, and the recipients and the "Wazuh Alerts" policies they create.
+# No mail is sent: there are no Wazuh alerts.
+input: test_01.pcap
+
+requires: pro
+
+prefs:
+  - wazuh_enabled 1
+
+runtime: |
+  B="http://localhost:3333/lua/pro/rest/v2"
+  N="http://localhost:3333/lua/rest/v2"
+  CONNECTION='"smtp_server": "127.0.0.1", "smtp_port": "9", "email_sender": "ntopng@example.com"'
+
+  # $1 = step, $2 = URL, $3 = JSON body
+  post() {
+    curl -s -u admin:admin -H "Content-Type: application/json" -d "$3" "$2" | jq -c --arg step "$1" '{step: $step, rc: .rc_str, rsp: .rsp}'
+  }
+  # $1 = step, $2 = connection, $3 = minimum level, $4 = CSV
+  import_csv() {
+    post "$1" "${B}/import/wazuh/alert_notifications.lua" "{$2, \"policy_wazuh_min_level\": \"$3\", \"wazuh_notifications_csv\": \"$4\"}"
+  }
+  # $1 = step, $2 = policy, $3 = IP, $4 = new IP, $5 = new mail, $6 = minimum level
+  edit() {
+    post "$1" "${B}/edit/wazuh/alert_notification.lua" "{${ENDPOINT}, \"wazuh_notification_policy_id\": \"$2\", \"old_wazuh_notification_ip\": \"$3\", \"wazuh_notification_ip\": \"$4\", \"wazuh_notification_mail\": \"$5\", \"policy_wazuh_min_level\": \"$6\"}"
+  }
+  # $1 = step, $2 = policy, $3 = IP
+  delete() {
+    post "$1" "${B}/delete/wazuh/alert_notification.lua" "{\"wazuh_notification_policy_id\": \"$2\", \"wazuh_notification_ip\": \"$3\"}"
+  }
+  # $1 = step: one string per entry, policy and recipient, as the results are compared line by line
+  state() {
+    curl -s -u admin:admin "${B}/get/wazuh/alert_notifications.lua" | jq -c --arg step "$1" '{step: $step, entries: [.rsp[] | "\($step): \(.ip) \(.mail) level \(.min_level) shared \(.shared) connection \(.endpoint_conf_name)"]}'
+    curl -s -u admin:admin "${N}/get/notification/policies.lua" | jq -c --arg step "$1" '{step: $step, policies: [.rsp[] | "\($step): \(.name) \(.notifications_type) agents \(.wazuh_agents | sort | join(",")) level \(.wazuh_min_level)"]}'
+    curl -s -u admin:admin "${N}/get/notification/recipients.lua" | jq -c --arg step "$1" '{step: $step, recipients: [.rsp[] | select(.builtin | not) | "\($step): \(.recipient_name)"]}'
+  }
+  # $1 = mail: the policy of its entries
+  policy_of() {
+    curl -s -u admin:admin "${B}/get/wazuh/alert_notifications.lua" | jq -r --arg mail "$1" '[.rsp[] | select(.mail == $mail)][0].policy_id'
+  }
+  # $1 = recipient name
+  recipient_of() {
+    curl -s -u admin:admin "${N}/get/notification/recipients.lua" | jq -r --arg name "$1" '.rsp[] | select(.recipient_name == $name).recipient_id'
+  }
+
+  # Refused imports: nothing is changed, also when only some lines are invalid
+  import_csv "invalid lines" "${CONNECTION}" 7 'ip,mail\n10.0.0.1,a@example.com\n10.0.0.300,a@example.com\nweb-1,a@example.com\n10.0.0.1,nomail\n10.0.0.5\n010.0.0.1,a@example.com'
+  import_csv "empty file" "${CONNECTION}" 7 'ip,mail\n'
+  import_csv "no level" "${CONNECTION}" "" '10.0.0.1,a@example.com'
+  import_csv "invalid level" "${CONNECTION}" 17 '10.0.0.1,a@example.com'
+  import_csv "no connection" '"endpoint_id": ""' 7 '10.0.0.1,a@example.com'
+  state "after the refused imports"
+
+  # New connection: BOM, header, CRLF, mail in upper case, more IPs per mail, "*" replacing the IPs of a mail
+  import_csv "import" "${CONNECTION}" 7 '\ufeffIP, Mail\r\n10.0.0.1,a@example.com\r\n10.0.0.2,A@example.com\r\n10.0.0.1,b@example.com\r\n*,soc@example.com\r\n10.0.0.3,mix@example.com\r\n*,mix@example.com\r\n'
+  state "after the import"
+
+  ENDPOINT="\"endpoint_id\": \"$(curl -s -u admin:admin "${N}/get/notification/endpoints.lua" | jq -r '.rsp[] | select(.endpoint_conf_name == "ntopng@example.com").endpoint_id')\""
+
+  import_csv "entry already present" "${ENDPOINT}" 7 '10.0.0.1,a@example.com'
+  # The mails already configured keep their level and connection, the IPs of a mail with "*" are not added
+  import_csv "configured mails" "${ENDPOINT}" 13 '10.0.0.4,a@example.com\n10.0.0.4,soc@example.com\n10.0.0.4,high@example.com'
+  import_csv "other connection" '"smtp_server": "127.0.0.2", "smtp_port": "9", "email_sender": "other@example.com"' 7 '10.0.0.5,b@example.com\n10.0.0.5,other@example.com'
+  state "after the other imports"
+
+  # One entry
+  add() {
+    post "$1" "${B}/add/wazuh/alert_notification.lua" "{${ENDPOINT}, \"wazuh_notification_ip\": \"$2\", \"wazuh_notification_mail\": \"$3\", \"policy_wazuh_min_level\": \"7\"}"
+  }
+  add "add" 10.0.0.6 a@example.com
+  add "add, already present" 10.0.0.6 a@example.com
+  add "add, invalid IP" 10.0.0 a@example.com
+  MIX=$(policy_of mix@example.com)
+  edit "edit, * to IP and level" "${MIX}" '*' 10.0.0.60 mix@example.com 9
+  edit "edit, already present" "$(policy_of a@example.com)" 10.0.0.1 10.0.0.2 a@example.com 7
+  edit "edit, level of all the IPs" "$(policy_of a@example.com)" 10.0.0.1 10.0.0.1 a@example.com 10
+  edit "edit, unknown entry" "${MIX}" 10.0.0.99 10.0.0.1 mix@example.com 9
+  edit "edit, other mail" "${MIX}" 10.0.0.60 10.0.0.61 moved@example.com 11
+  state "after the edits"
+
+  # The policy is deleted with its last IP, the recipient is kept
+  delete "delete" "$(policy_of a@example.com)" 10.0.0.1
+  delete "delete, last IP" "$(policy_of moved@example.com)" 10.0.0.61
+  delete "delete, unknown entry" "$(policy_of a@example.com)" 10.0.0.99
+
+  # Policies of the Notifications page: an agent name is not an entry and is kept, the entries of a
+  # policy with more recipients can not be changed
+  add_policy() {
+    curl -s -u admin:admin -H "Content-Type: application/json" -d "{\"policy_name\": \"$1\", \"policy_notifications_type\": \"wazuh_alerts\", \"policy_minimum_severity\": \"0\", \"policy_recipients\": \"$2\", \"policy_wazuh_agents\": \"$3\", \"policy_wazuh_min_level\": \"7\"}" "${N}/add/notification/policy.lua" | jq -c --arg step "add policy $1" '{step: $step, rc: .rc_str}'
+  }
+  add_policy Named "$(recipient_of mix@example.com)" "web-1,10.0.0.70"
+  add_policy Shared "$(recipient_of mix@example.com),$(recipient_of moved@example.com)" "10.0.0.80"
+  state "after the policies"
+  SHARED=$(curl -s -u admin:admin "${N}/get/notification/policies.lua" | jq -r '.rsp[] | select(.name == "Shared").policy_id')
+  NAMED=$(curl -s -u admin:admin "${N}/get/notification/policies.lua" | jq -r '.rsp[] | select(.name == "Named").policy_id')
+  delete "delete, policy with a name" "${NAMED}" 10.0.0.70
+  delete "delete, shared policy" "${SHARED}" 10.0.0.80
+
+  # More mails than the available recipients: nothing is changed
+  import_csv "too many recipients" "${ENDPOINT}" 7 "$(for i in $(seq 1 70); do printf '10.1.0.%d,m%d@example.com\\n' "$i" "$i"; done)"
+  state "end"
